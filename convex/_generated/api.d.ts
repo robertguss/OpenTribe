@@ -11,6 +11,7 @@
 import type * as _lib_permissions from "../_lib/permissions.js";
 import type * as _lib_points from "../_lib/points.js";
 import type * as _lib_rateLimits from "../_lib/rateLimits.js";
+import type * as _lib_search from "../_lib/search.js";
 import type * as auth from "../auth.js";
 import type * as comments__validators from "../comments/_validators.js";
 import type * as comments_mutations from "../comments/mutations.js";
@@ -32,6 +33,8 @@ import type * as notifications_mutations from "../notifications/mutations.js";
 import type * as posts__validators from "../posts/_validators.js";
 import type * as posts_mutations from "../posts/mutations.js";
 import type * as posts_queries from "../posts/queries.js";
+import type * as search__validators from "../search/_validators.js";
+import type * as search_queries from "../search/queries.js";
 import type * as spaceVisits_mutations from "../spaceVisits/mutations.js";
 import type * as spaceVisits_queries from "../spaceVisits/queries.js";
 import type * as spaces_mutations from "../spaces/mutations.js";
@@ -47,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   "_lib/permissions": typeof _lib_permissions;
   "_lib/points": typeof _lib_points;
   "_lib/rateLimits": typeof _lib_rateLimits;
+  "_lib/search": typeof _lib_search;
   auth: typeof auth;
   "comments/_validators": typeof comments__validators;
   "comments/mutations": typeof comments_mutations;
@@ -68,6 +72,8 @@ declare const fullApi: ApiFromModules<{
   "posts/_validators": typeof posts__validators;
   "posts/mutations": typeof posts_mutations;
   "posts/queries": typeof posts_queries;
+  "search/_validators": typeof search__validators;
+  "search/queries": typeof search_queries;
   "spaceVisits/mutations": typeof spaceVisits_mutations;
   "spaceVisits/queries": typeof spaceVisits_queries;
   "spaces/mutations": typeof spaces_mutations;

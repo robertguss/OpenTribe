@@ -58,7 +58,7 @@ development_status:
   2-6-edit-and-delete-own-posts: done
   2-7-pin-posts-to-space-top: done
   2-8-activity-feed-aggregation: done
-  2-9-global-search: backlog
+  2-9-global-search: done
   epic-2-retrospective: optional
 
   # Epic 3: Courses & Learning
