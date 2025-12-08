@@ -92,19 +92,16 @@ export const createComment = mutation({
       }
     }
 
-    // Get avatar URL if user has one
-    let avatarUrl: string | undefined;
-    if (userProfile.avatarStorageId) {
-      avatarUrl =
-        (await ctx.storage.getUrl(userProfile.avatarStorageId)) ?? undefined;
-    }
-
     // Create comment with denormalized author info
+    // Note: Avatar is stored as storage ID (like posts) for consistency.
+    // Fresh author data (including avatar URL) is fetched at read time.
     const commentId = await ctx.db.insert("comments", {
       postId: args.postId,
       authorId: userProfile._id,
       authorName: userProfile.name || authUser.email.split("@")[0],
-      authorAvatar: avatarUrl,
+      authorAvatar: userProfile.avatarStorageId
+        ? (userProfile.avatarStorageId as unknown as string)
+        : undefined,
       parentId: effectiveParentId,
       content: args.content,
       likeCount: 0,
@@ -132,7 +129,9 @@ export const createComment = mutation({
         type: "comment",
         actorId: userProfile._id,
         actorName: userProfile.name || authUser.email.split("@")[0],
-        actorAvatar: avatarUrl,
+        actorAvatar: userProfile.avatarStorageId
+          ? (userProfile.avatarStorageId as unknown as string)
+          : undefined,
         data: {
           postId: args.postId,
           commentId,
@@ -156,7 +155,9 @@ export const createComment = mutation({
           type: "reply",
           actorId: userProfile._id,
           actorName: userProfile.name || authUser.email.split("@")[0],
-          actorAvatar: avatarUrl,
+          actorAvatar: userProfile.avatarStorageId
+            ? (userProfile.avatarStorageId as unknown as string)
+            : undefined,
           data: {
             postId: args.postId,
             commentId,

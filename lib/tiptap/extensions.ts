@@ -13,6 +13,7 @@ import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import Mention from "@tiptap/extension-mention";
 import { common, createLowlight } from "lowlight";
 import { Video } from "./video-extension";
+import { Hashtag, type HashtagOptions } from "./hashtag-extension";
 
 // Create lowlight instance with common languages
 const lowlight = createLowlight(common);
@@ -103,13 +104,17 @@ export function getBaseExtensions() {
  * Use this when you have mention search functionality set up.
  *
  * @param suggestionConfig - Suggestion configuration object for mentions
+ * @param hashtagConfig - Optional suggestion configuration object for hashtags
  */
 export function getExtensionsWithMentions(
   suggestionConfig: NonNullable<
     NonNullable<Parameters<typeof Mention.configure>[0]>["suggestion"]
-  >
+  >,
+  hashtagConfig?: HashtagOptions["suggestion"]
 ) {
-  return [
+  // Build extensions array with explicit type to support heterogeneous extensions
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const extensions: any[] = [
     ...getBaseExtensions(),
 
     // @mention support
@@ -121,6 +126,21 @@ export function getExtensionsWithMentions(
       suggestion: suggestionConfig,
     }),
   ];
+
+  // Add #hashtag support if config provided
+  if (hashtagConfig) {
+    extensions.push(
+      Hashtag.configure({
+        HTMLAttributes: {
+          class:
+            "hashtag bg-blue-100 text-blue-800 px-1 py-0.5 rounded font-medium dark:bg-blue-900 dark:text-blue-200",
+        },
+        suggestion: hashtagConfig,
+      })
+    );
+  }
+
+  return extensions;
 }
 
 /**

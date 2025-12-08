@@ -44,7 +44,11 @@ export default defineSchema({
   })
     .index("by_email", ["email"])
     .index("by_role", ["role"])
-    .index("by_points", ["points"]),
+    .index("by_points", ["points"])
+    .searchIndex("search_name", {
+      searchField: "name",
+      filterFields: ["visibility"],
+    }),
 
   // ============================================
   // Community spaces
@@ -94,7 +98,11 @@ export default defineSchema({
     .index("by_spaceId", ["spaceId"])
     .index("by_authorId", ["authorId"])
     .index("by_spaceId_and_createdAt", ["spaceId", "createdAt"])
-    .index("by_createdAt", ["createdAt"]),
+    .index("by_createdAt", ["createdAt"])
+    .searchIndex("search_content", {
+      searchField: "contentHtml",
+      filterFields: ["spaceId", "deletedAt"],
+    }),
 
   // ============================================
   // Comments (2-level nesting via parentId)

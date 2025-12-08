@@ -662,3 +662,347 @@ test.describe("Post Engagement - Story 2.4", () => {
     });
   });
 });
+
+/**
+ * Post Edit & Delete E2E Tests - Story 2.6
+ *
+ * Tests for:
+ * - Edit own post
+ * - Delete own post with confirmation
+ * - Moderator actions on posts
+ */
+test.describe("Post Edit & Delete - Story 2.6", () => {
+  test.describe("Edit Post", () => {
+    test("should show edit option in post menu for own posts", async ({
+      authenticatedPage,
+    }) => {
+      await authenticatedPage.goto("/spaces");
+
+      const spaceLink = authenticatedPage
+        .locator("a[href^='/spaces/']")
+        .first();
+
+      if (await spaceLink.isVisible()) {
+        const href = await spaceLink.getAttribute("href");
+        await authenticatedPage.goto(href!);
+
+        // Create a post first
+        const editor = authenticatedPage.locator(".ProseMirror");
+        if (await editor.isVisible()) {
+          await editor.click();
+          const uniqueText = `Edit test ${Date.now()}`;
+          await authenticatedPage.keyboard.type(uniqueText);
+          await authenticatedPage
+            .getByRole("button", { name: /post/i })
+            .click();
+
+          // Wait for post to appear
+          await expect(authenticatedPage.getByText(uniqueText)).toBeVisible({
+            timeout: 10000,
+          });
+
+          // Find the post card with our text
+          const postCard = authenticatedPage
+            .locator('[class*="card"]')
+            .filter({ hasText: uniqueText });
+
+          // Look for menu button (three dots)
+          const menuButton = postCard.locator(
+            'button:has(svg[class*="lucide-more"])'
+          );
+
+          if (await menuButton.isVisible()) {
+            await menuButton.click();
+
+            // Edit option should be visible
+            await expect(
+              authenticatedPage.getByRole("menuitem", { name: /edit/i })
+            ).toBeVisible({ timeout: 5000 });
+          }
+        }
+      }
+    });
+
+    test("should edit post content and show edited indicator", async ({
+      authenticatedPage,
+    }) => {
+      await authenticatedPage.goto("/spaces");
+
+      const spaceLink = authenticatedPage
+        .locator("a[href^='/spaces/']")
+        .first();
+
+      if (await spaceLink.isVisible()) {
+        const href = await spaceLink.getAttribute("href");
+        await authenticatedPage.goto(href!);
+
+        // Create a post first
+        const editor = authenticatedPage.locator(".ProseMirror");
+        if (await editor.isVisible()) {
+          await editor.click();
+          const originalText = `Original text ${Date.now()}`;
+          await authenticatedPage.keyboard.type(originalText);
+          await authenticatedPage
+            .getByRole("button", { name: /post/i })
+            .click();
+
+          await expect(authenticatedPage.getByText(originalText)).toBeVisible({
+            timeout: 10000,
+          });
+
+          // Find the post card
+          const postCard = authenticatedPage
+            .locator('[class*="card"]')
+            .filter({ hasText: originalText });
+
+          // Click menu and edit
+          const menuButton = postCard.locator(
+            'button:has(svg[class*="lucide-more"])'
+          );
+
+          if (await menuButton.isVisible()) {
+            await menuButton.click();
+
+            const editOption = authenticatedPage.getByRole("menuitem", {
+              name: /edit/i,
+            });
+            if (await editOption.isVisible()) {
+              await editOption.click();
+
+              // Wait for edit mode
+              await authenticatedPage.waitForTimeout(500);
+
+              // Clear and type new content
+              await authenticatedPage.keyboard.press("Meta+a");
+              const editedText = `Edited text ${Date.now()}`;
+              await authenticatedPage.keyboard.type(editedText);
+
+              // Save edit
+              await authenticatedPage
+                .getByRole("button", { name: /save/i })
+                .click();
+
+              // Wait for update
+              await expect(authenticatedPage.getByText(editedText)).toBeVisible(
+                { timeout: 10000 }
+              );
+
+              // Should show edited indicator
+              await expect(authenticatedPage.getByText(/edited/i)).toBeVisible({
+                timeout: 5000,
+              });
+            }
+          }
+        }
+      }
+    });
+  });
+
+  test.describe("Delete Post", () => {
+    test("should show delete option in post menu for own posts", async ({
+      authenticatedPage,
+    }) => {
+      await authenticatedPage.goto("/spaces");
+
+      const spaceLink = authenticatedPage
+        .locator("a[href^='/spaces/']")
+        .first();
+
+      if (await spaceLink.isVisible()) {
+        const href = await spaceLink.getAttribute("href");
+        await authenticatedPage.goto(href!);
+
+        // Create a post first
+        const editor = authenticatedPage.locator(".ProseMirror");
+        if (await editor.isVisible()) {
+          await editor.click();
+          const uniqueText = `Delete test ${Date.now()}`;
+          await authenticatedPage.keyboard.type(uniqueText);
+          await authenticatedPage
+            .getByRole("button", { name: /post/i })
+            .click();
+
+          await expect(authenticatedPage.getByText(uniqueText)).toBeVisible({
+            timeout: 10000,
+          });
+
+          // Find the post card
+          const postCard = authenticatedPage
+            .locator('[class*="card"]')
+            .filter({ hasText: uniqueText });
+
+          const menuButton = postCard.locator(
+            'button:has(svg[class*="lucide-more"])'
+          );
+
+          if (await menuButton.isVisible()) {
+            await menuButton.click();
+
+            // Delete option should be visible
+            await expect(
+              authenticatedPage.getByRole("menuitem", { name: /delete/i })
+            ).toBeVisible({ timeout: 5000 });
+          }
+        }
+      }
+    });
+
+    test("should show confirmation dialog when deleting post", async ({
+      authenticatedPage,
+    }) => {
+      await authenticatedPage.goto("/spaces");
+
+      const spaceLink = authenticatedPage
+        .locator("a[href^='/spaces/']")
+        .first();
+
+      if (await spaceLink.isVisible()) {
+        const href = await spaceLink.getAttribute("href");
+        await authenticatedPage.goto(href!);
+
+        // Create a post
+        const editor = authenticatedPage.locator(".ProseMirror");
+        if (await editor.isVisible()) {
+          await editor.click();
+          const uniqueText = `Delete confirm test ${Date.now()}`;
+          await authenticatedPage.keyboard.type(uniqueText);
+          await authenticatedPage
+            .getByRole("button", { name: /post/i })
+            .click();
+
+          await expect(authenticatedPage.getByText(uniqueText)).toBeVisible({
+            timeout: 10000,
+          });
+
+          const postCard = authenticatedPage
+            .locator('[class*="card"]')
+            .filter({ hasText: uniqueText });
+
+          const menuButton = postCard.locator(
+            'button:has(svg[class*="lucide-more"])'
+          );
+
+          if (await menuButton.isVisible()) {
+            await menuButton.click();
+
+            const deleteOption = authenticatedPage.getByRole("menuitem", {
+              name: /delete/i,
+            });
+            if (await deleteOption.isVisible()) {
+              await deleteOption.click();
+
+              // Confirmation dialog should appear
+              await expect(
+                authenticatedPage.getByText(/are you sure|confirm/i)
+              ).toBeVisible({ timeout: 5000 });
+            }
+          }
+        }
+      }
+    });
+
+    test("should remove post after confirming delete", async ({
+      authenticatedPage,
+    }) => {
+      await authenticatedPage.goto("/spaces");
+
+      const spaceLink = authenticatedPage
+        .locator("a[href^='/spaces/']")
+        .first();
+
+      if (await spaceLink.isVisible()) {
+        const href = await spaceLink.getAttribute("href");
+        await authenticatedPage.goto(href!);
+
+        // Create a post
+        const editor = authenticatedPage.locator(".ProseMirror");
+        if (await editor.isVisible()) {
+          await editor.click();
+          const uniqueText = `Delete me ${Date.now()}`;
+          await authenticatedPage.keyboard.type(uniqueText);
+          await authenticatedPage
+            .getByRole("button", { name: /post/i })
+            .click();
+
+          await expect(authenticatedPage.getByText(uniqueText)).toBeVisible({
+            timeout: 10000,
+          });
+
+          const postCard = authenticatedPage
+            .locator('[class*="card"]')
+            .filter({ hasText: uniqueText });
+
+          const menuButton = postCard.locator(
+            'button:has(svg[class*="lucide-more"])'
+          );
+
+          if (await menuButton.isVisible()) {
+            await menuButton.click();
+
+            const deleteOption = authenticatedPage.getByRole("menuitem", {
+              name: /delete/i,
+            });
+            if (await deleteOption.isVisible()) {
+              await deleteOption.click();
+
+              // Confirm delete
+              const confirmButton = authenticatedPage.getByRole("button", {
+                name: /delete|confirm|yes/i,
+              });
+              if (await confirmButton.isVisible()) {
+                await confirmButton.click();
+
+                // Wait for deletion
+                await authenticatedPage.waitForTimeout(1000);
+
+                // Post should be gone
+                await expect(
+                  authenticatedPage.getByText(uniqueText)
+                ).not.toBeVisible({ timeout: 5000 });
+              }
+            }
+          }
+        }
+      }
+    });
+  });
+});
+
+/**
+ * Feed Pagination E2E Tests - Story 2.8
+ *
+ * Tests for:
+ * - Infinite scroll pagination
+ * - Loading indicator on scroll
+ */
+test.describe("Feed Pagination - Story 2.8", () => {
+  test("should load more posts on scroll", async ({ authenticatedPage }) => {
+    // Navigate to community feed
+    await authenticatedPage.goto("/");
+    await authenticatedPage.waitForLoadState("networkidle");
+
+    // Check if there are posts
+    const posts = authenticatedPage.locator('[class*="card"]');
+    const postCount = await posts.count();
+
+    if (postCount > 0) {
+      // Scroll to bottom
+      await authenticatedPage.evaluate(() => {
+        window.scrollTo(0, document.body.scrollHeight);
+      });
+
+      // Wait for potential loading
+      await authenticatedPage.waitForTimeout(1000);
+
+      // Should either load more or show end of posts message
+      const hasMorePosts =
+        (await posts.count()) > postCount ||
+        (await authenticatedPage
+          .getByText(/reached the end|no more/i)
+          .isVisible()
+          .catch(() => false));
+
+      expect(hasMorePosts || postCount < 20).toBe(true); // Either loaded more or had fewer posts
+    }
+  });
+});

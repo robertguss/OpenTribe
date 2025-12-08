@@ -4,12 +4,29 @@
  * Toggle likes on posts and comments.
  */
 
-import { mutation } from "../_generated/server";
+import { mutation, type MutationCtx } from "../_generated/server";
 import { ConvexError } from "convex/values";
 import { Id } from "../_generated/dataModel";
 import { requireAuth } from "../_lib/permissions";
 import { awardPoints } from "../_lib/points";
 import { toggleLikeInput, toggleLikeOutput } from "./_validators";
+
+/**
+ * Helper to update like count on a post or comment.
+ * Extracts duplicate patch logic.
+ */
+async function updateLikeCount(
+  ctx: MutationCtx,
+  targetType: "post" | "comment",
+  targetId: string,
+  newCount: number
+): Promise<void> {
+  if (targetType === "post") {
+    await ctx.db.patch(targetId as Id<"posts">, { likeCount: newCount });
+  } else {
+    await ctx.db.patch(targetId as Id<"comments">, { likeCount: newCount });
+  }
+}
 
 /**
  * Toggle a like on a post or comment.
@@ -42,7 +59,8 @@ export const toggleLike = mutation({
       throw new ConvexError("User profile not found");
     }
 
-    // Get the target document to validate it exists and get author
+    // Get and validate the target document
+    // Type validation: verify the document exists and matches the claimed type
     let targetDoc: {
       _id: Id<"posts"> | Id<"comments">;
       authorId: Id<"users">;
@@ -51,9 +69,23 @@ export const toggleLike = mutation({
     } | null = null;
 
     if (args.targetType === "post") {
-      targetDoc = await ctx.db.get(args.targetId as Id<"posts">);
+      const doc = await ctx.db.get(args.targetId as Id<"posts">);
+      if (doc) {
+        // Validate it's actually a post by checking for post-specific fields
+        if (!("spaceId" in doc) || !("contentHtml" in doc)) {
+          throw new ConvexError("Invalid target: document is not a post");
+        }
+        targetDoc = doc;
+      }
     } else if (args.targetType === "comment") {
-      targetDoc = await ctx.db.get(args.targetId as Id<"comments">);
+      const doc = await ctx.db.get(args.targetId as Id<"comments">);
+      if (doc) {
+        // Validate it's actually a comment by checking for comment-specific fields
+        if (!("postId" in doc) || !("parentId" in doc)) {
+          throw new ConvexError("Invalid target: document is not a comment");
+        }
+        targetDoc = doc;
+      }
     }
 
     if (!targetDoc) {
@@ -79,17 +111,9 @@ export const toggleLike = mutation({
       // Unlike: remove record and decrement count
       await ctx.db.delete(existingLike._id);
 
+      // Note: Math.max(0, ...) prevents negative counts but could mask concurrent operation bugs
       const newCount = Math.max(0, targetDoc.likeCount - 1);
-
-      if (args.targetType === "post") {
-        await ctx.db.patch(args.targetId as Id<"posts">, {
-          likeCount: newCount,
-        });
-      } else {
-        await ctx.db.patch(args.targetId as Id<"comments">, {
-          likeCount: newCount,
-        });
-      }
+      await updateLikeCount(ctx, args.targetType, args.targetId, newCount);
 
       return { liked: false, newCount };
     } else {
@@ -102,16 +126,7 @@ export const toggleLike = mutation({
       });
 
       const newCount = targetDoc.likeCount + 1;
-
-      if (args.targetType === "post") {
-        await ctx.db.patch(args.targetId as Id<"posts">, {
-          likeCount: newCount,
-        });
-      } else {
-        await ctx.db.patch(args.targetId as Id<"comments">, {
-          likeCount: newCount,
-        });
-      }
+      await updateLikeCount(ctx, args.targetType, args.targetId, newCount);
 
       // Award 2 points to content author for receiving a like
       await awardPoints(ctx, {

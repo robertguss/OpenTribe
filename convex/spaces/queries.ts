@@ -137,11 +137,21 @@ export const listSpacesForAdmin = query({
       .filter((q) => q.eq(q.field("deletedAt"), undefined))
       .collect();
 
-    // 4. Add member count placeholder (0 for now)
-    // Future: Count from spaceVisits or posts table
+    // 4. Calculate member count from spaceVisits table
+    // Count unique users who have visited each space
+    const allVisits = await ctx.db.query("spaceVisits").collect();
+    const memberCountBySpace = new Map<string, number>();
+    for (const visit of allVisits) {
+      const spaceId = visit.spaceId as string;
+      memberCountBySpace.set(
+        spaceId,
+        (memberCountBySpace.get(spaceId) ?? 0) + 1
+      );
+    }
+
     return spaces.map((space) => ({
       ...space,
-      memberCount: 0,
+      memberCount: memberCountBySpace.get(space._id as string) ?? 0,
     }));
   },
 });
@@ -224,7 +234,25 @@ export const listSpacesForMember = query({
     // Create a map of spaceId -> lastVisitedAt for quick lookup
     const visitMap = new Map(visits.map((v) => [v.spaceId, v.lastVisitedAt]));
 
-    // 6. Filter spaces by visibility and add unread indicator
+    // 6. Batch fetch latest post times for all spaces (avoids N+1 query)
+    // Fetch recent posts sorted by createdAt desc and build a map of spaceId -> latestPostTime
+    const recentPosts = await ctx.db
+      .query("posts")
+      .withIndex("by_createdAt")
+      .order("desc")
+      .filter((q) => q.eq(q.field("deletedAt"), undefined))
+      .take(500); // Reasonable limit to cover recent activity across all spaces
+
+    const latestPostBySpace = new Map<string, number>();
+    for (const post of recentPosts) {
+      const spaceId = post.spaceId as string;
+      // Only keep the first (most recent) post per space
+      if (!latestPostBySpace.has(spaceId)) {
+        latestPostBySpace.set(spaceId, post.createdAt);
+      }
+    }
+
+    // 7. Filter spaces by visibility and add unread indicator
     const accessibleSpaces = [];
 
     for (const space of spaces) {
@@ -261,14 +289,8 @@ export const listSpacesForMember = query({
         continue;
       }
 
-      // Get latest post time for this space
-      const latestPost = await ctx.db
-        .query("posts")
-        .withIndex("by_spaceId", (q) => q.eq("spaceId", space._id))
-        .order("desc")
-        .first();
-
-      const latestPostTime = latestPost?.createdAt ?? 0;
+      // Use batch-fetched latest post time
+      const latestPostTime = latestPostBySpace.get(space._id as string) ?? 0;
       const lastVisitTime = visitMap.get(space._id) ?? 0;
 
       // Space is unread if there's a post newer than the last visit

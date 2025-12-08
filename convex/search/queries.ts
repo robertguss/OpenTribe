@@ -85,80 +85,133 @@ export const globalSearch = query({
 
     const limit = args.limit ?? DEFAULT_LIMIT_PER_CATEGORY;
 
-    // Get all spaces for visibility checking and lookup
-    const allSpaces = await ctx.db.query("spaces").collect();
+    // Get only non-deleted spaces for visibility checking and lookup
+    const allSpaces = await ctx.db
+      .query("spaces")
+      .filter((q) => q.eq(q.field("deletedAt"), undefined))
+      .collect();
 
     // Build space lookup and accessible spaces set
     const spaceLookup = new Map(
       allSpaces.map((s) => [s._id as string, { name: s.name, icon: s.icon }])
     );
-    const accessibleSpaceIds = new Set<string>();
 
-    for (const space of allSpaces) {
-      if (
-        !space.deletedAt &&
-        (await canViewSpace(ctx, userProfile._id, space._id))
-      ) {
-        accessibleSpaceIds.add(space._id as string);
+    // Batch check space visibility using Promise.all for parallelism
+    const spaceVisibilityChecks = await Promise.all(
+      allSpaces.map(async (space) => ({
+        spaceId: space._id as string,
+        canView: await canViewSpace(ctx, userProfile._id, space._id),
+      }))
+    );
+    const accessibleSpaceIds = new Set(
+      spaceVisibilityChecks.filter((s) => s.canView).map((s) => s.spaceId)
+    );
+
+    // Search posts using full-text search index
+    // Note: Search index requires at least one search term
+    let matchingPosts: Array<{
+      type: "post";
+      id: Id<"posts">;
+      title: string;
+      preview: string;
+      authorName: string;
+      spaceId: Id<"spaces">;
+      spaceName: string;
+      createdAt: number;
+    }> = [];
+
+    try {
+      // Use search index for content matching
+      const searchResults = await ctx.db
+        .query("posts")
+        .withSearchIndex("search_content", (q) =>
+          q.search("contentHtml", searchQuery)
+        )
+        .take(limit * 3); // Over-fetch to account for filtering
+
+      matchingPosts = searchResults
+        .filter((post) => {
+          // Must not be deleted and must be in accessible space
+          if (post.deletedAt) return false;
+          if (!accessibleSpaceIds.has(post.spaceId as string)) return false;
+          return true;
+        })
+        .slice(0, limit)
+        .map((post) => ({
+          type: "post" as const,
+          id: post._id,
+          title: post.title || "Untitled Post",
+          preview: truncateWithContext(
+            stripHtml(post.contentHtml),
+            searchQuery,
+            100
+          ),
+          authorName: post.authorName,
+          spaceId: post.spaceId,
+          spaceName:
+            spaceLookup.get(post.spaceId as string)?.name ?? "Unknown Space",
+          createdAt: post.createdAt,
+        }));
+
+      // If search index didn't find enough, also check titles (not indexed)
+      if (matchingPosts.length < limit) {
+        const titleMatches = await ctx.db
+          .query("posts")
+          .withIndex("by_createdAt")
+          .order("desc")
+          .filter((q) => q.eq(q.field("deletedAt"), undefined))
+          .take(200); // Reasonable limit for title scanning
+
+        const additionalPosts = titleMatches
+          .filter((post) => {
+            if (!accessibleSpaceIds.has(post.spaceId as string)) return false;
+            // Only add if not already in results and title matches
+            if (matchingPosts.some((p) => p.id === post._id)) return false;
+            return textContainsQuery(post.title, searchQuery);
+          })
+          .slice(0, limit - matchingPosts.length)
+          .map((post) => ({
+            type: "post" as const,
+            id: post._id,
+            title: post.title || "Untitled Post",
+            preview: truncateWithContext(
+              stripHtml(post.contentHtml),
+              searchQuery,
+              100
+            ),
+            authorName: post.authorName,
+            spaceId: post.spaceId,
+            spaceName:
+              spaceLookup.get(post.spaceId as string)?.name ?? "Unknown Space",
+            createdAt: post.createdAt,
+          }));
+
+        matchingPosts = [...matchingPosts, ...additionalPosts];
       }
+    } catch (error) {
+      console.error("[globalSearch] Error searching posts:", error);
     }
 
-    // Search posts
-    const allPosts = await ctx.db
-      .query("posts")
-      .filter((q) => q.eq(q.field("deletedAt"), undefined))
-      .collect();
+    // Search members using full-text search index
+    let matchingMembers: Array<{
+      type: "member";
+      id: Id<"users">;
+      title: string;
+      preview: string;
+      level: number;
+      avatarStorageId?: Id<"_storage">;
+    }> = [];
 
-    const matchingPosts = allPosts
-      .filter((post) => {
-        // Must be in accessible space
-        if (!accessibleSpaceIds.has(post.spaceId as string)) return false;
+    try {
+      // Use search index for name matching (public users only)
+      const searchResults = await ctx.db
+        .query("users")
+        .withSearchIndex("search_name", (q) =>
+          q.search("name", searchQuery).eq("visibility", "public")
+        )
+        .take(limit * 2);
 
-        // Match title or content
-        const titleMatch = textContainsQuery(post.title, searchQuery);
-        const contentText = stripHtml(post.contentHtml);
-        const contentMatch = textContainsQuery(contentText, searchQuery);
-        return titleMatch || contentMatch;
-      })
-      .slice(0, limit)
-      .map((post) => ({
-        type: "post" as const,
-        id: post._id,
-        title: post.title || "Untitled Post",
-        preview: truncateWithContext(
-          stripHtml(post.contentHtml),
-          searchQuery,
-          100
-        ),
-        authorName: post.authorName,
-        spaceId: post.spaceId,
-        spaceName:
-          spaceLookup.get(post.spaceId as string)?.name ?? "Unknown Space",
-        createdAt: post.createdAt,
-      }));
-
-    // Search members (users with public visibility or self)
-    const allUsers = await ctx.db.query("users").collect();
-
-    const matchingMembers = allUsers
-      .filter((user) => {
-        // Always show self
-        if (user._id === userProfile._id) {
-          const nameMatch = textContainsQuery(user.name, searchQuery);
-          const bioMatch = textContainsQuery(user.bio, searchQuery);
-          return nameMatch || bioMatch;
-        }
-
-        // Skip private users for others
-        if (user.visibility === "private") return false;
-
-        // Match name or bio
-        const nameMatch = textContainsQuery(user.name, searchQuery);
-        const bioMatch = textContainsQuery(user.bio, searchQuery);
-        return nameMatch || bioMatch;
-      })
-      .slice(0, limit)
-      .map((user) => ({
+      matchingMembers = searchResults.slice(0, limit).map((user) => ({
         type: "member" as const,
         id: user._id,
         title: user.name || "Unnamed Member",
@@ -168,6 +221,62 @@ export const globalSearch = query({
         level: user.level,
         avatarStorageId: user.avatarStorageId,
       }));
+
+      // Also check if current user matches (always show self)
+      if (
+        textContainsQuery(userProfile.name, searchQuery) ||
+        textContainsQuery(userProfile.bio, searchQuery)
+      ) {
+        const selfInResults = matchingMembers.some(
+          (m) => m.id === userProfile._id
+        );
+        if (!selfInResults) {
+          matchingMembers.unshift({
+            type: "member" as const,
+            id: userProfile._id,
+            title: userProfile.name || "Unnamed Member",
+            preview: userProfile.bio
+              ? truncateWithContext(userProfile.bio, searchQuery, 100)
+              : "",
+            level: userProfile.level,
+            avatarStorageId: userProfile.avatarStorageId,
+          });
+          // Keep within limit
+          if (matchingMembers.length > limit) {
+            matchingMembers = matchingMembers.slice(0, limit);
+          }
+        }
+      }
+
+      // Also search bio for users (not indexed, but limit scan)
+      if (matchingMembers.length < limit) {
+        const bioSearchUsers = await ctx.db
+          .query("users")
+          .filter((q) => q.eq(q.field("visibility"), "public"))
+          .take(100);
+
+        const bioMatches = bioSearchUsers
+          .filter((user) => {
+            if (matchingMembers.some((m) => m.id === user._id)) return false;
+            return textContainsQuery(user.bio, searchQuery);
+          })
+          .slice(0, limit - matchingMembers.length)
+          .map((user) => ({
+            type: "member" as const,
+            id: user._id,
+            title: user.name || "Unnamed Member",
+            preview: user.bio
+              ? truncateWithContext(user.bio, searchQuery, 100)
+              : "",
+            level: user.level,
+            avatarStorageId: user.avatarStorageId,
+          }));
+
+        matchingMembers = [...matchingMembers, ...bioMatches];
+      }
+    } catch (error) {
+      console.error("[globalSearch] Error searching members:", error);
+    }
 
     // Search spaces (only accessible)
     const matchingSpaces = allSpaces
@@ -191,16 +300,7 @@ export const globalSearch = query({
       }));
 
     // Search courses (published only, respecting visibility)
-    const allCourses = await ctx.db
-      .query("courses")
-      .filter((q) =>
-        q.and(
-          q.eq(q.field("deletedAt"), undefined),
-          q.eq(q.field("status"), "published")
-        )
-      )
-      .collect();
-
+    // Use take() to limit scan instead of collect()
     const matchingCourses: Array<{
       type: "course";
       id: Id<"courses">;
@@ -209,57 +309,83 @@ export const globalSearch = query({
       enrollmentCount: number;
     }> = [];
 
-    for (const course of allCourses) {
-      if (matchingCourses.length >= limit) break;
+    try {
+      const courseCandidates = await ctx.db
+        .query("courses")
+        .withIndex("by_status", (q) => q.eq("status", "published"))
+        .filter((q) => q.eq(q.field("deletedAt"), undefined))
+        .take(limit * 5); // Over-fetch to account for filtering
 
-      // Check course visibility
-      const canView = await canViewCourse(
-        ctx,
-        userProfile._id,
-        course,
-        userProfile.role
-      );
-      if (!canView) continue;
+      for (const course of courseCandidates) {
+        if (matchingCourses.length >= limit) break;
 
-      const titleMatch = textContainsQuery(course.title, searchQuery);
-      const descMatch = textContainsQuery(course.description, searchQuery);
+        // Check course visibility
+        const canView = await canViewCourse(
+          ctx,
+          userProfile._id,
+          course,
+          userProfile.role
+        );
+        if (!canView) continue;
 
-      if (titleMatch || descMatch) {
-        matchingCourses.push({
-          type: "course" as const,
-          id: course._id,
-          title: course.title,
-          preview: course.description
-            ? truncateWithContext(course.description, searchQuery, 100)
-            : "",
-          enrollmentCount: course.enrollmentCount,
-        });
+        const titleMatch = textContainsQuery(course.title, searchQuery);
+        const descMatch = textContainsQuery(course.description, searchQuery);
+
+        if (titleMatch || descMatch) {
+          matchingCourses.push({
+            type: "course" as const,
+            id: course._id,
+            title: course.title,
+            preview: course.description
+              ? truncateWithContext(course.description, searchQuery, 100)
+              : "",
+            enrollmentCount: course.enrollmentCount,
+          });
+        }
       }
+    } catch (error) {
+      console.error("[globalSearch] Error searching courses:", error);
     }
 
     // Search events (all non-deleted)
-    const allEvents = await ctx.db
-      .query("events")
-      .filter((q) => q.eq(q.field("deletedAt"), undefined))
-      .collect();
+    // Use take() to limit scan instead of collect()
+    let matchingEvents: Array<{
+      type: "event";
+      id: Id<"events">;
+      title: string;
+      preview: string;
+      startTime: number;
+      location?: string;
+    }> = [];
 
-    const matchingEvents = allEvents
-      .filter((event) => {
-        const titleMatch = textContainsQuery(event.title, searchQuery);
-        const descMatch = textContainsQuery(event.description, searchQuery);
-        return titleMatch || descMatch;
-      })
-      .slice(0, limit)
-      .map((event) => ({
-        type: "event" as const,
-        id: event._id,
-        title: event.title,
-        preview: event.description
-          ? truncateWithContext(event.description, searchQuery, 100)
-          : "",
-        startTime: event.startTime,
-        location: event.location,
-      }));
+    try {
+      const eventCandidates = await ctx.db
+        .query("events")
+        .withIndex("by_startTime")
+        .order("desc")
+        .filter((q) => q.eq(q.field("deletedAt"), undefined))
+        .take(limit * 5); // Over-fetch to account for filtering
+
+      matchingEvents = eventCandidates
+        .filter((event) => {
+          const titleMatch = textContainsQuery(event.title, searchQuery);
+          const descMatch = textContainsQuery(event.description, searchQuery);
+          return titleMatch || descMatch;
+        })
+        .slice(0, limit)
+        .map((event) => ({
+          type: "event" as const,
+          id: event._id,
+          title: event.title,
+          preview: event.description
+            ? truncateWithContext(event.description, searchQuery, 100)
+            : "",
+          startTime: event.startTime,
+          location: event.location,
+        }));
+    } catch (error) {
+      console.error("[globalSearch] Error searching events:", error);
+    }
 
     return {
       posts: matchingPosts,

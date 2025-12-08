@@ -70,12 +70,14 @@ export const createSpace = mutation({
     }
 
     // 5. Get next order (max existing order + 1)
-    const spaces = await ctx.db
+    // Use index query with first() for efficiency instead of collecting all spaces
+    const lastSpace = await ctx.db
       .query("spaces")
+      .withIndex("by_order")
+      .order("desc")
       .filter((q) => q.eq(q.field("deletedAt"), undefined))
-      .collect();
-    const maxOrder =
-      spaces.length > 0 ? Math.max(...spaces.map((s) => s.order)) : 0;
+      .first();
+    const maxOrder = lastSpace?.order ?? 0;
 
     // 6. Create space
     const spaceId = await ctx.db.insert("spaces", {

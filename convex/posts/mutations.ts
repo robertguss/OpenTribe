@@ -10,6 +10,7 @@ import { ConvexError } from "convex/values";
 import {
   requireAuth,
   canPostInSpace,
+  hasRole,
   MAX_PINNED_POSTS_PER_SPACE,
 } from "../_lib/permissions";
 import { awardPoints } from "../_lib/points";
@@ -136,8 +137,7 @@ export const updatePost = mutation({
 
     // Check if user can edit (author or moderator+)
     const isAuthor = post.authorId === userProfile._id;
-    const isModerator =
-      userProfile.role === "admin" || userProfile.role === "moderator";
+    const isModerator = hasRole(userProfile.role, "moderator");
 
     if (!isAuthor && !isModerator) {
       throw new ConvexError("You don't have permission to edit this post");
@@ -202,8 +202,7 @@ export const deletePost = mutation({
 
     // Check if user can delete (author or moderator+)
     const isAuthor = post.authorId === userProfile._id;
-    const isModerator =
-      userProfile.role === "admin" || userProfile.role === "moderator";
+    const isModerator = hasRole(userProfile.role, "moderator");
 
     if (!isAuthor && !isModerator) {
       throw new ConvexError("You don't have permission to delete this post");

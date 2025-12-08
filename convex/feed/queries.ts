@@ -128,13 +128,12 @@ export const listActivityFeed = query({
 
     const likedPostIds = new Set(userLikes.map((l) => l.targetId));
 
-    // Get author levels for all unique authors
+    // Get author levels for all unique authors using parallel fetching
     const authorIds = [...new Set(accessiblePosts.map((p) => p.authorId))];
-    const authorLevels: Record<string, number> = {};
-    for (const authorId of authorIds) {
-      const author = await ctx.db.get(authorId);
-      authorLevels[authorId as string] = author?.level ?? 1;
-    }
+    const authors = await Promise.all(authorIds.map((id) => ctx.db.get(id)));
+    const authorLevels = Object.fromEntries(
+      authorIds.map((id, i) => [id as string, authors[i]?.level ?? 1])
+    );
 
     // Enhance posts with space info, like status, and author level
     const enhancedPosts = accessiblePosts.map((post) => ({
@@ -268,13 +267,12 @@ export const listActivityFeedFollowing = query({
 
     const likedPostIds = new Set(userLikes.map((l) => l.targetId));
 
-    // Get author levels for all unique authors
+    // Get author levels for all unique authors using parallel fetching
     const authorIds = [...new Set(accessiblePosts.map((p) => p.authorId))];
-    const authorLevels: Record<string, number> = {};
-    for (const authorId of authorIds) {
-      const author = await ctx.db.get(authorId);
-      authorLevels[authorId as string] = author?.level ?? 1;
-    }
+    const authors = await Promise.all(authorIds.map((id) => ctx.db.get(id)));
+    const authorLevels = Object.fromEntries(
+      authorIds.map((id, i) => [id as string, authors[i]?.level ?? 1])
+    );
 
     // Enhance posts with space info, like status, and author level
     const enhancedPosts = accessiblePosts.map((post) => ({
@@ -362,17 +360,27 @@ export const listActivityFeedPopular = query({
 
     const limit = args.limit ?? 20;
 
-    // For popular posts, we need to fetch all accessible posts and sort by engagement
+    // For popular posts, we need to fetch posts and sort by engagement score
     // This is less efficient but necessary since we can't sort by a computed field in Convex
-    // Future optimization: Add an engagementScore field and index
+    //
+    // TODO: For scale, add an `engagementScore` field to the posts table:
+    // 1. Add engagementScore: v.number() to posts schema
+    // 2. Add index: .index("by_engagementScore", ["engagementScore"])
+    // 3. Update likeCount/commentCount mutations to recalculate engagementScore
+    // 4. Query with index for efficient pagination
+    //
+    // For now, limit to top 100 posts in 7-day window for reasonable performance
+    const MAX_POPULAR_POSTS = 100;
+
     const accessibleSpaceIdsSet = new Set(
       accessibleSpaceIds.map((id) => id as string)
     );
 
     // Get recent posts within the popular time window
+    // Use take() to limit scan instead of collect()
     const timeWindowStart = Date.now() - POPULAR_TIME_WINDOW_MS;
 
-    const allPosts = await ctx.db
+    const recentPosts = await ctx.db
       .query("posts")
       .withIndex("by_createdAt")
       .order("desc")
@@ -382,16 +390,17 @@ export const listActivityFeedPopular = query({
           q.gte(q.field("createdAt"), timeWindowStart)
         )
       )
-      .collect();
+      .take(MAX_POPULAR_POSTS * 3); // Over-fetch to account for visibility filtering
 
     // Filter to accessible spaces and calculate engagement scores
-    const filteredPosts = allPosts
+    const filteredPosts = recentPosts
       .filter((post) => accessibleSpaceIdsSet.has(post.spaceId as string))
       .map((post) => ({
         ...post,
         engagementScore: post.likeCount + post.commentCount * 2,
       }))
-      .sort((a, b) => b.engagementScore - a.engagementScore);
+      .sort((a, b) => b.engagementScore - a.engagementScore)
+      .slice(0, MAX_POPULAR_POSTS); // Cap to max popular posts
 
     // Apply simple offset-based pagination using cursor as offset
     const offset = args.cursor ? parseInt(args.cursor, 10) : 0;
@@ -407,13 +416,12 @@ export const listActivityFeedPopular = query({
 
     const likedPostIds = new Set(userLikes.map((l) => l.targetId));
 
-    // Get author levels for all unique authors
+    // Get author levels for all unique authors using parallel fetching
     const authorIds = [...new Set(paginatedPosts.map((p) => p.authorId))];
-    const authorLevels: Record<string, number> = {};
-    for (const authorId of authorIds) {
-      const author = await ctx.db.get(authorId);
-      authorLevels[authorId as string] = author?.level ?? 1;
-    }
+    const authors = await Promise.all(authorIds.map((id) => ctx.db.get(id)));
+    const authorLevels = Object.fromEntries(
+      authorIds.map((id, i) => [id as string, authors[i]?.level ?? 1])
+    );
 
     // Enhance posts with space info, like status, and author level
     const enhancedPosts = paginatedPosts.map((post) => ({

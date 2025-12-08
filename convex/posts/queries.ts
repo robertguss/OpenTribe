@@ -298,13 +298,12 @@ export const listPostsBySpaceEnhanced = query({
 
     const likedPostIds = new Set(userLikes.map((l) => l.targetId));
 
-    // Get author levels for all unique authors
+    // Get author levels for all unique authors using parallel fetching
     const authorIds = [...new Set(allPosts.map((p) => p.authorId))];
-    const authorLevels: Record<string, number> = {};
-    for (const authorId of authorIds) {
-      const author = await ctx.db.get(authorId);
-      authorLevels[authorId] = author?.level ?? 1;
-    }
+    const authors = await Promise.all(authorIds.map((id) => ctx.db.get(id)));
+    const authorLevels = Object.fromEntries(
+      authorIds.map((id, i) => [id, authors[i]?.level ?? 1])
+    );
 
     // Enhance posts with like status and author level
     const enhancedPosts = allPosts.map((post) => ({

@@ -59,13 +59,12 @@ export const listCommentsByPost = query({
       likedCommentIds = new Set(userLikes.map((l) => l.targetId));
     }
 
-    // Get author levels in batch
+    // Get author levels in batch using parallel fetching
     const authorIds = [...new Set(allComments.map((c) => c.authorId))];
-    const authorLevels: Record<string, number> = {};
-    for (const authorId of authorIds) {
-      const author = await ctx.db.get(authorId);
-      authorLevels[authorId] = author?.level ?? 1;
-    }
+    const authors = await Promise.all(authorIds.map((id) => ctx.db.get(id)));
+    const authorLevels = Object.fromEntries(
+      authorIds.map((id, i) => [id, authors[i]?.level ?? 1])
+    );
 
     // Build nested structure (2 levels max)
     // Level 0: comments without parentId

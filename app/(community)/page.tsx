@@ -15,7 +15,7 @@ import { ActivityFeed } from "@/components/feed";
 export default function CommunityHomePage() {
   return (
     <div className="p-6">
-      <h1 className="mb-6 text-2xl font-bold">Welcome to the Community</h1>
+      <h1 className="mb-6 text-2xl font-bold">Activity Feed</h1>
       <ActivityFeed />
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useEffect } from "react";
 import { useEditor, EditorContent, ReactRenderer } from "@tiptap/react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -9,11 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EditorToolbar } from "./EditorToolbar";
 import { MentionList } from "./MentionList";
+import { HashtagList, type HashtagListRef } from "./HashtagList";
 import { getExtensionsWithMentions } from "@/lib/tiptap/extensions";
+import { filterHashtags } from "@/lib/tiptap/hashtag-extension";
 import { isContentEmpty } from "@/lib/tiptap/utils";
 import { toast } from "sonner";
 import { Loader2, Send } from "lucide-react";
 import { useImageUpload, validateImageFile } from "@/hooks/useImageUpload";
+import { useDebounce } from "@/hooks/useDebounce";
 import tippy, { type Instance as TippyInstance } from "tippy.js";
 import type { MentionMember, MentionListRef } from "@/lib/tiptap/extensions";
 import type {
@@ -30,41 +33,44 @@ export function PostComposer({ spaceId, onPostCreated }: PostComposerProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const createPost = useMutation(api.posts.mutations.createPost);
 
-  // Query for searching members for @mentions
-  const searchMembers = useQuery(api.members.queries.searchMembers, {
-    query: "",
-    limit: 5,
-  });
+  // State for @mention search query (updated by suggestion callback)
+  const [mentionQuery, setMentionQuery] = useState("");
+  const debouncedMentionQuery = useDebounce(mentionQuery, 300);
+
+  // Query for searching members for @mentions - uses debounced query
+  // Skip query when empty to avoid unnecessary requests
+  const searchMembers = useQuery(
+    api.members.queries.searchMembers,
+    debouncedMentionQuery ? { query: debouncedMentionQuery, limit: 10 } : "skip"
+  );
+
+  // Ref to track latest search results for the suggestion callback
+  const searchResultsRef = useRef<MentionMember[]>([]);
+
+  // Update search results ref when query results change
+  useEffect(() => {
+    if (searchMembers?.members) {
+      searchResultsRef.current = searchMembers.members.map((m) => ({
+        id: m._id,
+        name: m.name || "Unknown",
+        avatar: m.avatarUrl,
+      }));
+    }
+  }, [searchMembers?.members]);
 
   // Ref for mention popup
   const mentionPopupRef = useRef<TippyInstance | null>(null);
 
-  // Search members function for mentions
-  const searchMembersForMention = useCallback(
-    async (query: string): Promise<MentionMember[]> => {
-      // For now, filter from the cached members list
-      // In a real implementation, this would be a query with the search term
-      if (!searchMembers?.members) return [];
-
-      const filtered = searchMembers.members
-        .filter((m) => m.name?.toLowerCase().includes(query.toLowerCase()))
-        .slice(0, 5)
-        .map((m) => ({
-          id: m._id,
-          name: m.name || "Unknown",
-          avatar: m.avatarUrl,
-        }));
-
-      return filtered;
-    },
-    [searchMembers]
-  );
-
   // Create mention suggestion configuration
+  // Note: The suggestion callback sets the query, and we return cached results
+  // This is necessary because Tiptap's suggestion expects synchronous-like behavior
   const mentionSuggestion = {
-    items: async ({ query }: { query: string }) => {
+    items: ({ query }: { query: string }) => {
+      // Update the query state (will trigger debounced search)
+      setMentionQuery(query);
+      // Return cached results (may be from previous query while new one loads)
       if (!query) return [];
-      return await searchMembersForMention(query);
+      return searchResultsRef.current;
     },
     render: () => {
       let component: ReactRenderer | null = null;
@@ -125,9 +131,79 @@ export function PostComposer({ spaceId, onPostCreated }: PostComposerProps) {
     },
   };
 
+  // Ref for hashtag popup
+  const hashtagPopupRef = useRef<TippyInstance | null>(null);
+
+  // Create hashtag suggestion configuration
+  // Using SuggestionProps type from Tiptap
+  const hashtagSuggestion = {
+    items: ({ query }: { query: string }) => {
+      return filterHashtags(query);
+    },
+    render: () => {
+      let component: ReactRenderer | null = null;
+      let popup: TippyInstance[] | null = null;
+
+      return {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        onStart: (props: any) => {
+          component = new ReactRenderer(HashtagList, {
+            props: {
+              items: props.items,
+              command: props.command,
+            },
+            editor: props.editor,
+          });
+
+          if (!props.clientRect) return;
+
+          popup = tippy("body", {
+            getReferenceClientRect: props.clientRect as () => DOMRect,
+            appendTo: () => document.body,
+            content: component.element,
+            showOnCreate: true,
+            interactive: true,
+            trigger: "manual",
+            placement: "bottom-start",
+          });
+
+          hashtagPopupRef.current = popup[0] || null;
+        },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        onUpdate: (props: any) => {
+          component?.updateProps({
+            items: props.items,
+            command: props.command,
+          });
+
+          if (!props.clientRect) return;
+
+          popup?.[0]?.setProps({
+            getReferenceClientRect: props.clientRect as () => DOMRect,
+          });
+        },
+        onKeyDown: (props: { event: KeyboardEvent }) => {
+          if (props.event.key === "Escape") {
+            popup?.[0]?.hide();
+            return true;
+          }
+
+          return (
+            (component?.ref as HashtagListRef | null)?.onKeyDown(props) || false
+          );
+        },
+        onExit: () => {
+          popup?.[0]?.destroy();
+          component?.destroy();
+          hashtagPopupRef.current = null;
+        },
+      };
+    },
+  };
+
   // Initialize Tiptap editor with extensions
   const editor = useEditor({
-    extensions: getExtensionsWithMentions(mentionSuggestion),
+    extensions: getExtensionsWithMentions(mentionSuggestion, hashtagSuggestion),
     editorProps: {
       attributes: {
         class:
