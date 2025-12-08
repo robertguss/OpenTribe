@@ -68,9 +68,11 @@ export function EditPostDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const updatePost = useMutation(api.posts.mutations.updatePost);
 
-  // Query for searching members for @mentions
+  // Track the current mention query for reactive search
+  const [mentionQuery, setMentionQuery] = useState("");
+  
   const searchMembers = useQuery(api.members.queries.searchMembers, {
-    query: "",
+    query: mentionQuery,
     limit: 5,
   });
 
