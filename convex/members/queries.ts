@@ -233,6 +233,9 @@ export const searchMembers = query({
       users = await searchBuilder.take(limit);
     } else {
       // No query provided - return recent users
+      // TODO: This uses a linear scan which won't scale well with many users.
+      // Consider adding a dedicated index for "recent users" queries or
+      // requiring a minimum query length for @mentions.
       let queryBuilder = ctx.db.query("users").order("desc");
 
       // If visibility filter is provided, use the index

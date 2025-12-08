@@ -111,8 +111,16 @@ export const toggleLike = mutation({
       // Unlike: remove record and decrement count
       await ctx.db.delete(existingLike._id);
 
-      // Note: Math.max(0, ...) prevents negative counts but could mask concurrent operation bugs
-      const newCount = Math.max(0, targetDoc.likeCount - 1);
+      // Guard against negative counts (could indicate race condition or data inconsistency)
+      const decrementedCount = targetDoc.likeCount - 1;
+      if (decrementedCount < 0) {
+        console.warn(
+          `[likes/unlike] Like count would become negative for targetId=${args.targetId}, ` +
+            `userId=${userProfile._id}, currentLikeCount=${targetDoc.likeCount}. ` +
+            `This may indicate a race condition or data inconsistency.`
+        );
+      }
+      const newCount = Math.max(0, decrementedCount);
       await updateLikeCount(ctx, args.targetType, args.targetId, newCount);
 
       return { liked: false, newCount };

@@ -5,7 +5,7 @@
  * Used by the sidebar navigation to show which spaces have new content.
  */
 
-import { v } from "convex/values";
+import { v, ConvexError } from "convex/values";
 import { mutation } from "../_generated/server";
 import { requireAuth } from "../_lib/permissions";
 
@@ -38,7 +38,7 @@ export const recordSpaceVisit = mutation({
       // If no profile, this shouldn't happen but handle gracefully
       // Create the visit record using the auth user's subject as a fallback
       // In practice, users should always have a profile after registration
-      throw new Error("User profile not found");
+      throw new ConvexError("User profile not found");
     }
 
     // 3. Check if visit record already exists

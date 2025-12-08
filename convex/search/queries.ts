@@ -37,6 +37,21 @@ const DEFAULT_LIMIT_PER_CATEGORY = 5;
  */
 const MIN_QUERY_LENGTH = 2;
 
+/**
+ * Over-fetch multiplier for filtering operations.
+ *
+ * When fetching results that require post-fetch filtering (e.g., visibility checks),
+ * we fetch more than the limit to account for filtered-out results. This is a
+ * trade-off between efficiency and completeness:
+ * - Too low: May return fewer results than the limit
+ * - Too high: Wastes bandwidth and processing time
+ *
+ * TODO: Consider implementing cursor-based pagination that continues fetching
+ * until the limit is met, rather than using fixed multipliers. This would provide
+ * more consistent result counts at the cost of potentially more round trips.
+ */
+const OVER_FETCH_MULTIPLIER = 3;
+
 // =============================================================================
 // Queries
 // =============================================================================
@@ -127,7 +142,7 @@ export const globalSearch = query({
         .withSearchIndex("search_content", (q) =>
           q.search("contentHtml", searchQuery)
         )
-        .take(limit * 3); // Over-fetch to account for filtering
+        .take(limit * OVER_FETCH_MULTIPLIER);
 
       matchingPosts = searchResults
         .filter((post) => {
@@ -316,7 +331,7 @@ export const globalSearch = query({
         .withIndex("by_status_and_deletedAt", (q) =>
           q.eq("status", "published").eq("deletedAt", undefined)
         )
-        .take(limit * 5); // Over-fetch to account for filtering
+        .take(limit * OVER_FETCH_MULTIPLIER);
 
       for (const course of courseCandidates) {
         if (matchingCourses.length >= limit) break;
@@ -367,7 +382,7 @@ export const globalSearch = query({
           q.eq("deletedAt", undefined)
         )
         .order("desc")
-        .take(limit * 5); // Over-fetch to account for filtering
+        .take(limit * OVER_FETCH_MULTIPLIER);
 
       matchingEvents = eventCandidates
         .filter((event) => {
