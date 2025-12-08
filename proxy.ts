@@ -1,67 +1,50 @@
+/**
+ * Next.js Proxy
+ *
+ * Protects routes requiring authentication:
+ * - /dashboard/* - Requires authentication
+ * - /admin/* - Requires authentication (admin role checked server-side in layout)
+ */
+
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+
+// Routes that require authentication
+const protectedPaths = ["/dashboard", "/admin"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Protect the /dashboard route
-  if (pathname.startsWith("/dashboard")) {
-    try {
-      // Validate session by calling the Better Auth get-session endpoint
-      const baseUrl = request.nextUrl.origin;
-      const sessionResponse = await fetch(`${baseUrl}/api/auth/get-session`, {
-        method: "GET",
-        headers: {
-          // Forward the cookie header to maintain session context
-          cookie: request.headers.get("cookie") || "",
-        },
-      });
+  // Check if the path requires authentication
+  const isProtected = protectedPaths.some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`)
+  );
 
-      // Check if the session validation succeeded
-      if (!sessionResponse.ok) {
-        // Invalid or expired session, redirect to login
-        const url = request.nextUrl.clone();
-        url.pathname = "/login";
-        url.searchParams.set("redirect", pathname);
-        return NextResponse.redirect(url);
-      }
-
-      // Parse the response to validate the session data
-      const sessionData = await sessionResponse.json();
-
-      // Check if session data is valid and contains a user
-      if (!sessionData || !sessionData.user) {
-        // No valid user session, redirect to login
-        const url = request.nextUrl.clone();
-        url.pathname = "/login";
-        url.searchParams.set("redirect", pathname);
-        return NextResponse.redirect(url);
-      }
-
-      // Valid session, allow the request to proceed
-      return NextResponse.next();
-    } catch (error) {
-      console.error("Middleware session validation error:", error);
-      // On error (network, parsing, etc.), redirect to login
-      const url = request.nextUrl.clone();
-      url.pathname = "/login";
-      url.searchParams.set("redirect", pathname);
-      return NextResponse.redirect(url);
-    }
+  if (!isProtected) {
+    return NextResponse.next();
   }
+
+  // Check for session cookie (fast path - cookie existence check)
+  // Better Auth uses cookies for session management
+  const sessionCookie = request.cookies.get("better-auth.session_token");
+
+  if (!sessionCookie) {
+    // No session cookie - redirect to login
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("redirect", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  // For /admin routes, the admin role check is performed server-side
+  // in the admin layout using fetchQuery with the auth token.
+  // This proxy only ensures the user is authenticated.
 
   return NextResponse.next();
 }
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - api (API routes)
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
-    "/((?!api|_next/static|_next/image|favicon.ico).*)",
+    // Match all paths except static files and API routes
+    "/((?!_next/static|_next/image|favicon.ico|api/).*)",
   ],
 };

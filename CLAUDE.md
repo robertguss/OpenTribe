@@ -81,9 +81,9 @@ npx convex codegen                          # Generate TypeScript types (require
    - Auth routes registered via `authComponent.registerRoutes(http, createAuth)`
    - Available at `/api/auth/*` endpoints
 
-5. **Middleware (middleware.ts)**:
-   - Protects `/dashboard` routes
-   - Validates session by calling `/api/auth/get-session`
+5. **Proxy (proxy.ts)**:
+   - Protects `/dashboard` and `/admin` routes
+   - Checks for session cookie existence (fast path)
    - Redirects to `/login` with `redirect` query param if unauthenticated
 
 ### Directory Structure
@@ -125,7 +125,7 @@ npx convex codegen                          # Generate TypeScript types (require
 /hooks                     # React hooks
   use-mobile.ts            # Mobile detection hook
 
-middleware.ts              # Next.js middleware (route protection)
+proxy.ts                   # Next.js proxy (route protection)
 ```
 
 ### Convex Function Patterns
@@ -214,7 +214,7 @@ Reference `.cursor/rules/convex_rules.mdc` for detailed guidelines. Key points:
 
 - Email/password authentication is enabled without email verification (for quick setup)
 - Session validation happens via `/api/auth/get-session` endpoint
-- Protected routes use middleware to check session and redirect to `/login` if unauthenticated
+- Protected routes use proxy.ts to check session cookie and redirect to `/login` if unauthenticated
 - Auth data is stored in Convex via the Better Auth component (not in separate auth tables you manage)
 - **Auth Proxy**: The `app/api/auth/[...all]/route.ts` file proxies all auth requests to Convex via `NEXT_PUBLIC_CONVEX_SITE_URL`
   - If you see 500 errors with ~10 second timeouts on `/api/auth/*`, check that `NEXT_PUBLIC_CONVEX_SITE_URL` is set correctly (must be `.convex.site`, NOT `localhost:3000`)
