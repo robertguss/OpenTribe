@@ -1,22 +1,24 @@
 "use client";
 
-import { useCallback, useRef, useState, useEffect } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useEditor, EditorContent, ReactRenderer } from "@tiptap/react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useConvex } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EditorToolbar } from "./EditorToolbar";
 import { MentionList } from "./MentionList";
-import { HashtagList, type HashtagListRef } from "./HashtagList";
+import {
+  HashtagList,
+  type HashtagListRef,
+  type HashtagItem,
+} from "./HashtagList";
 import { getExtensionsWithMentions } from "@/lib/tiptap/extensions";
-import { filterHashtags } from "@/lib/tiptap/hashtag-extension";
 import { isContentEmpty } from "@/lib/tiptap/utils";
 import { toast } from "sonner";
 import { Loader2, Send } from "lucide-react";
 import { useImageUpload, validateImageFile } from "@/hooks/useImageUpload";
-import { useDebounce } from "@/hooks/useDebounce";
 import tippy, { type Instance as TippyInstance } from "tippy.js";
 import type { MentionMember, MentionListRef } from "@/lib/tiptap/extensions";
 import type {
@@ -32,45 +34,27 @@ interface PostComposerProps {
 export function PostComposer({ spaceId, onPostCreated }: PostComposerProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const createPost = useMutation(api.posts.mutations.createPost);
-
-  // State for @mention search query (updated by suggestion callback)
-  const [mentionQuery, setMentionQuery] = useState("");
-  const debouncedMentionQuery = useDebounce(mentionQuery, 300);
-
-  // Query for searching members for @mentions - uses debounced query
-  // Skip query when empty to avoid unnecessary requests
-  const searchMembers = useQuery(
-    api.members.queries.searchMembers,
-    debouncedMentionQuery ? { query: debouncedMentionQuery, limit: 10 } : "skip"
-  );
-
-  // Ref to track latest search results for the suggestion callback
-  const searchResultsRef = useRef<MentionMember[]>([]);
-
-  // Update search results ref when query results change
-  useEffect(() => {
-    if (searchMembers?.members) {
-      searchResultsRef.current = searchMembers.members.map((m) => ({
-        id: m._id,
-        name: m.name || "Unknown",
-        avatar: m.avatarUrl,
-      }));
-    }
-  }, [searchMembers?.members]);
+  const convex = useConvex();
 
   // Ref for mention popup
   const mentionPopupRef = useRef<TippyInstance | null>(null);
 
-  // Create mention suggestion configuration
-  // Note: The suggestion callback sets the query, and we return cached results
-  // This is necessary because Tiptap's suggestion expects synchronous-like behavior
+  // Create mention suggestion configuration with async items function
   const mentionSuggestion = {
-    items: ({ query }: { query: string }) => {
-      // Update the query state (will trigger debounced search)
-      setMentionQuery(query);
-      // Return cached results (may be from previous query while new one loads)
-      if (!query) return [];
-      return searchResultsRef.current;
+    items: async ({ query }: { query: string }): Promise<MentionMember[]> => {
+      // Query Convex directly for member search
+      const result = await convex.query(api.members.queries.searchMembers, {
+        query: query || "",
+        limit: 10,
+      });
+
+      if (!result?.members) return [];
+
+      return result.members.map((m) => ({
+        id: m._id,
+        name: m.name || "Unknown",
+        avatar: m.avatarUrl,
+      }));
     },
     render: () => {
       let component: ReactRenderer | null = null;
@@ -137,8 +121,71 @@ export function PostComposer({ spaceId, onPostCreated }: PostComposerProps) {
   // Create hashtag suggestion configuration
   // Using SuggestionProps type from Tiptap
   const hashtagSuggestion = {
-    items: ({ query }: { query: string }) => {
-      return filterHashtags(query);
+    items: async ({ query }: { query: string }): Promise<HashtagItem[]> => {
+      const searchQuery = query.trim().toLowerCase();
+
+      // Query Convex for matching hashtags
+      const result = await convex.query(api.hashtags.queries.searchHashtags, {
+        query: searchQuery,
+        limit: 8,
+      });
+
+      const items: HashtagItem[] = result.hashtags.map((h) => ({
+        name: h.name,
+        usageCount: h.usageCount,
+        isNew: false,
+      }));
+
+      // If query exists and doesn't exactly match any existing tag, offer to create it
+      if (searchQuery && !items.some((h) => h.name === searchQuery)) {
+        // Validate the tag name (alphanumeric, underscore, hyphen only)
+        const isValidTagName = /^[a-z0-9_-]+$/.test(searchQuery);
+        if (isValidTagName && searchQuery.length <= 50) {
+          items.unshift({
+            name: searchQuery,
+            usageCount: 0,
+            isNew: true,
+          });
+        }
+      }
+
+      return items;
+    },
+    // Command handler to insert the hashtag node
+    command: async ({
+      editor,
+      range,
+      props,
+    }: {
+      editor: ReturnType<typeof useEditor>;
+      range: { from: number; to: number };
+      props: HashtagItem;
+    }) => {
+      // If creating a new tag, save it to the database
+      if (props.isNew) {
+        try {
+          await convex.mutation(api.hashtags.mutations.createOrGetHashtag, {
+            name: props.name,
+          });
+        } catch (error) {
+          console.error("Failed to create hashtag:", error);
+          // Continue anyway - the tag will still be inserted in the post
+        }
+      }
+
+      // Delete the typed text and insert the hashtag node
+      editor
+        ?.chain()
+        .focus()
+        .deleteRange(range)
+        .insertContent([
+          {
+            type: "hashtag",
+            attrs: { tag: props.name },
+          },
+          { type: "text", text: " " },
+        ])
+        .run();
     },
     render: () => {
       let component: ReactRenderer | null = null;

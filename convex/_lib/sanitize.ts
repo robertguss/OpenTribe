@@ -55,6 +55,8 @@ const ALLOWED_TAGS = new Set([
   "span",
   // Divs (for containers)
   "div",
+  // Video embeds (YouTube/Vimeo only - validated by isSafeVideoEmbedUrl)
+  "iframe",
 ]);
 
 /**
@@ -65,10 +67,18 @@ const ALLOWED_ATTRIBUTES: Record<string, Set<string>> = {
   a: new Set(["href", "target", "rel", "title"]),
   img: new Set(["src", "alt", "title", "width", "height"]),
   span: new Set(["class", "data-mention", "data-id", "data-type"]),
-  div: new Set(["class"]),
+  div: new Set(["class", "data-video-embed", "data-video-type"]),
   pre: new Set(["class"]),
   code: new Set(["class"]),
   p: new Set(["class"]),
+  iframe: new Set([
+    "src",
+    "allow",
+    "allowfullscreen",
+    "title",
+    "width",
+    "height",
+  ]),
 };
 
 /**
@@ -87,7 +97,7 @@ const DANGEROUS_URL_PATTERNS = [
 const FORBIDDEN_TAGS = new Set([
   "script",
   "style",
-  "iframe",
+  // "iframe" is allowed for video embeds but restricted to safe sources (YouTube/Vimeo)
   "frame",
   "frameset",
   "object",
@@ -115,6 +125,26 @@ const EVENT_HANDLER_PATTERN = /^on\w+$/i;
 function isSafeUrl(url: string): boolean {
   const trimmed = url.trim().toLowerCase();
   return !DANGEROUS_URL_PATTERNS.some((pattern) => pattern.test(trimmed));
+}
+
+/**
+ * Allowed video embed URL patterns.
+ * Only these sources are allowed for iframe src attributes.
+ */
+const SAFE_VIDEO_EMBED_PATTERNS = [
+  // YouTube embed URLs
+  /^https:\/\/www\.youtube\.com\/embed\/[a-zA-Z0-9_-]+/,
+  /^https:\/\/youtube\.com\/embed\/[a-zA-Z0-9_-]+/,
+  // Vimeo embed URLs
+  /^https:\/\/player\.vimeo\.com\/video\/\d+/,
+];
+
+/**
+ * Check if a URL is a safe video embed URL (YouTube or Vimeo).
+ */
+function isSafeVideoEmbedUrl(url: string): boolean {
+  const trimmed = url.trim();
+  return SAFE_VIDEO_EMBED_PATTERNS.some((pattern) => pattern.test(trimmed));
 }
 
 /**
@@ -219,6 +249,12 @@ export function sanitizeContentHtml(html: string): string {
           if (!isSafeUrl(attrValue)) {
             continue; // Skip dangerous URLs
           }
+          // For iframes, only allow safe video embed URLs (YouTube/Vimeo)
+          if (lowerTag === "iframe" && attrName === "src") {
+            if (!isSafeVideoEmbedUrl(attrValue)) {
+              return ""; // Remove the entire iframe if src is not a safe video embed
+            }
+          }
         }
 
         if (attrName === "class") {
@@ -280,6 +316,7 @@ export function sanitizeContentHtml(html: string): string {
  * Check if HTML contains potentially dangerous content.
  *
  * Useful for logging/alerting without blocking.
+ * Note: Safe video iframes (YouTube/Vimeo) are not considered suspicious.
  *
  * @param html - HTML string to check
  * @returns true if suspicious patterns detected
@@ -292,7 +329,7 @@ export function containsSuspiciousContent(html: string): boolean {
     /vbscript:/i,
     /data:(?!image)/i,
     /on\w+\s*=/i, // Event handlers like onclick=, onerror=
-    /<iframe/i,
+    // Note: iframes are allowed for safe video embeds, checked separately
     /<object/i,
     /<embed/i,
     /<form/i,
@@ -302,5 +339,21 @@ export function containsSuspiciousContent(html: string): boolean {
     /-moz-binding/i,
   ];
 
-  return suspiciousPatterns.some((pattern) => pattern.test(html));
+  // Check basic suspicious patterns first
+  if (suspiciousPatterns.some((pattern) => pattern.test(html))) {
+    return true;
+  }
+
+  // Check for iframes - only suspicious if they don't point to safe video sources
+  const iframeMatches = html.matchAll(
+    /<iframe[^>]*src\s*=\s*["']([^"']+)["'][^>]*>/gi
+  );
+  for (const match of iframeMatches) {
+    const src = match[1];
+    if (!isSafeVideoEmbedUrl(src)) {
+      return true;
+    }
+  }
+
+  return false;
 }

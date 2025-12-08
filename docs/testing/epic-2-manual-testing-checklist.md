@@ -107,9 +107,9 @@ Before testing, ensure:
 
 ### AC6: Mobile Bottom Nav
 
-- [ ] Resize browser to mobile width (<768px)
-- [ ] Verify spaces appear in bottom navigation bar or hamburger menu
-- [ ] Verify sidebar collapses appropriately
+- [x] Resize browser to mobile width (<768px)
+- [x] Verify spaces appear in bottom navigation bar or hamburger menu
+- [x] Verify sidebar collapses appropriately
 
 ---
 
@@ -119,55 +119,55 @@ Before testing, ensure:
 
 ### AC1: Editor Display
 
-- [ ] Navigate to a space where you can post
-- [ ] Focus the post composer
-- [ ] Verify Tiptap editor with toolbar is displayed
-- [ ] Verify toolbar includes: Bold, Italic, Underline buttons
-- [ ] Verify toolbar includes: Headings (H1, H2, H3)
-- [ ] Verify toolbar includes: Bullet and numbered lists
-- [ ] Verify toolbar includes: Code block with syntax highlighting
-- [ ] Verify toolbar includes: Link insertion
-- [ ] Verify toolbar includes: Image upload
-- [ ] Verify toolbar includes: Video embed (YouTube, Vimeo)
+- [x] Navigate to a space where you can post
+- [x] Focus the post composer
+- [x] Verify Tiptap editor with toolbar is displayed
+- [x] Verify toolbar includes: Bold, Italic, Underline buttons
+- [x] Verify toolbar includes: Headings (H1, H2, H3)
+- [x] Verify toolbar includes: Bullet and numbered lists
+- [x] Verify toolbar includes: Code block with syntax highlighting
+- [x] Verify toolbar includes: Link insertion
+- [x] Verify toolbar includes: Image upload
+- [x] Verify toolbar includes: Video embed (YouTube, Vimeo)
 
 ### AC2: @Mentions
 
-- [ ] Type `@` followed by characters
-- [ ] Verify autocomplete dropdown appears with matching members
-- [ ] Select a member from dropdown
-- [ ] Verify @mention link is inserted
+- [x] Type `@` followed by characters
+- [x] Verify autocomplete dropdown appears with matching members
+- [x] Select a member from dropdown
+- [x] Verify @mention link is inserted
 
 ### AC3: Hashtags
 
-- [ ] Type `#` followed by characters (e.g., `#testing`)
-- [ ] Verify hashtag is created and styled
-- [ ] Verify hashtag renders as styled text
+- [x] Type `#` followed by characters (e.g., `#testing`)
+- [x] Verify hashtag is created and styled
+- [x] Verify hashtag renders as styled text
 
 ### AC4: Image Upload
 
-- [ ] Drag an image into the editor
-- [ ] Verify image uploads (progress indicator may show)
-- [ ] Verify image appears inline in the content
+- [x] Drag an image into the editor
+- [x] Verify image uploads (progress indicator may show)
+- [x] Verify image appears inline in the content
 
 ### AC5: Post Submission
 
-- [ ] Click "Post" button
-- [ ] Verify post appears in the space immediately (optimistic UI)
-- [ ] Verify points are awarded (check profile - 10 pts per post)
-- [ ] Verify composer clears after posting
+- [x] Click "Post" button
+- [x] Verify post appears in the space immediately (optimistic UI)
+- [x] Verify points are awarded (check profile - 10 pts per post)
+- [x] Verify composer clears after posting
 
 ### AC6: Keyboard Submit
 
-- [ ] Type content in composer
-- [ ] Press `Cmd+Enter` (Mac) or `Ctrl+Enter` (Windows)
-- [ ] Verify post submits if form is valid
+- [x] Type content in composer
+- [x] Press `Cmd+Enter` (Mac) or `Ctrl+Enter` (Windows)
+- [x] Verify post submits if form is valid
 
 ### AC7: Video Embeds
 
-- [ ] Paste a YouTube URL (e.g., `https://www.youtube.com/watch?v=dQw4w9WgXcQ`)
-- [ ] Verify embed URL is extracted
-- [ ] Verify embedded video player preview displays
-- [ ] Test with a Vimeo URL as well
+- [x] Paste a YouTube URL (e.g., `https://www.youtube.com/watch?v=dQw4w9WgXcQ`)
+- [x] Verify embed URL is extracted
+- [x] Verify embedded video player preview displays
+- [x] Test with a Vimeo URL as well
 
 ---
 
@@ -177,38 +177,38 @@ Before testing, ensure:
 
 ### AC1: Post Card Display
 
-- [ ] Navigate to a space feed with posts
-- [ ] Verify each PostCard displays:
-  - [ ] Author avatar
-  - [ ] Author name
-  - [ ] Author level badge
-  - [ ] Space name (if in activity feed)
-  - [ ] Timestamp (relative: "2h ago")
-  - [ ] Post content (rich text rendered)
-  - [ ] Media (images, videos if present)
-  - [ ] Like count with heart icon
-  - [ ] Comment count with comment icon
-  - [ ] Share button
+- [x] Navigate to a space feed with posts
+- [x] Verify each PostCard displays:
+  - [x] Author avatar
+  - [x] Author name
+  - [x] Author level badge
+  - [x] Space name (if in activity feed)
+  - [x] Timestamp (relative: "2h ago")
+  - [x] Post content (rich text rendered)
+  - [x] Media (images, videos if present)
+  - [x] Like count with heart icon
+  - [x] Comment count with comment icon
+  - [x] Share button
 
 ### AC2: Like Toggle
 
-- [ ] Click the like button on a post
-- [ ] Verify like count increments immediately (optimistic)
-- [ ] Verify heart fills with color
-- [ ] Check that post author earns 2 points (via their profile)
+- [x] Click the like button on a post
+- [x] Verify like count increments immediately (optimistic)
+- [x] Verify heart fills with color
+- [x] Check that post author earns 2 points (via their profile)
 
 ### AC3: Unlike Toggle
 
-- [ ] Click like again on a post you've liked
-- [ ] Verify like is removed (toggle behavior)
-- [ ] Verify count decrements
-- [ ] Verify heart unfills
+- [x] Click like again on a post you've liked
+- [x] Verify like is removed (toggle behavior)
+- [x] Verify count decrements
+- [x] Verify heart unfills
 
 ### AC4: Post Detail Navigation
 
-- [ ] Click the post content area (not buttons)
-- [ ] Verify navigation to post detail page
-- [ ] Verify URL updates to `/posts/[postId]`
+- [x] Click the post content area (not buttons)
+- [x] Verify navigation to post detail page
+- [x] Verify URL updates to `/posts/[postId]`
 
 ### AC5: Real-time Updates
 

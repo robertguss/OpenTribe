@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, memo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import { useMutation } from "convex/react";
@@ -19,6 +19,7 @@ import {
 import { MoreHorizontal, Pencil, Pin, Trash2 } from "lucide-react";
 import { LevelBadge } from "@/components/gamification/LevelBadge";
 import { PostActions } from "./PostActions";
+import { PostContent } from "./PostContent";
 import { EditPostDialog } from "./EditPostDialog";
 import { DeletePostDialog } from "./DeletePostDialog";
 import { cn } from "@/lib/utils";
@@ -51,7 +52,11 @@ interface PostCardProps {
   isModerator?: boolean;
 }
 
-export function PostCard({
+/**
+ * PostCard component - memoized to prevent unnecessary re-renders
+ * that would cause embedded videos to flash during scroll.
+ */
+export const PostCard = memo(function PostCard({
   post,
   showActions = true,
   isOwn = false,
@@ -106,10 +111,10 @@ export function PostCard({
     .slice(0, 2)
     .toUpperCase();
 
-  // Navigate to post detail page when clicking content
-  const handleContentClick = () => {
+  // Navigate to post detail page when clicking content (memoized to prevent re-renders)
+  const handleContentClick = useCallback(() => {
     router.push(`/posts/${post._id}`);
-  };
+  }, [router, post._id]);
 
   return (
     <>
@@ -216,11 +221,10 @@ export function PostCard({
             </h3>
           )}
 
-          {/* Render HTML content - clickable to navigate to detail */}
-          <div
-            className="prose prose-sm dark:prose-invert max-w-none cursor-pointer"
+          {/* Render HTML content - memoized to prevent video flicker on scroll */}
+          <PostContent
+            contentHtml={post.contentHtml}
             onClick={handleContentClick}
-            dangerouslySetInnerHTML={{ __html: post.contentHtml }}
           />
 
           {/* Action bar */}
@@ -256,4 +260,4 @@ export function PostCard({
       )}
     </>
   );
-}
+});

@@ -108,6 +108,21 @@ export default defineSchema({
     }),
 
   // ============================================
+  // Hashtags
+  // ============================================
+  hashtags: defineTable({
+    name: v.string(), // The tag name without the #
+    usageCount: v.number(), // How many times it's been used
+    createdBy: v.id("users"),
+    createdAt: v.number(),
+  })
+    .index("by_name", ["name"])
+    .index("by_usageCount", ["usageCount"])
+    .searchIndex("search_name", {
+      searchField: "name",
+    }),
+
+  // ============================================
   // Comments (2-level nesting via parentId)
   // ============================================
   comments: defineTable({

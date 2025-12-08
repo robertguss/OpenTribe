@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState, useEffect } from "react";
 import { useEditor, EditorContent, ReactRenderer } from "@tiptap/react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useConvex } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
@@ -67,42 +67,27 @@ export function EditPostDialog({
 }: EditPostDialogProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const updatePost = useMutation(api.posts.mutations.updatePost);
-
-  // Track the current mention query for reactive search
-  const [mentionQuery] = useState("");
-
-  const searchMembers = useQuery(api.members.queries.searchMembers, {
-    query: mentionQuery,
-    limit: 5,
-  });
+  const convex = useConvex();
 
   // Ref for mention popup
   const mentionPopupRef = useRef<TippyInstance | null>(null);
 
-  // Search members function for mentions
-  const searchMembersForMention = useCallback(
-    async (query: string): Promise<MentionMember[]> => {
-      if (!searchMembers?.members) return [];
-
-      const filtered = searchMembers.members
-        .filter((m) => m.name?.toLowerCase().includes(query.toLowerCase()))
-        .slice(0, 5)
-        .map((m) => ({
-          id: m._id,
-          name: m.name || "Unknown",
-          avatar: m.avatarUrl,
-        }));
-
-      return filtered;
-    },
-    [searchMembers]
-  );
-
-  // Create mention suggestion configuration
+  // Create mention suggestion configuration with async items function
   const mentionSuggestion = {
-    items: async ({ query }: { query: string }) => {
-      if (!query) return [];
-      return await searchMembersForMention(query);
+    items: async ({ query }: { query: string }): Promise<MentionMember[]> => {
+      // Query Convex directly for member search
+      const result = await convex.query(api.members.queries.searchMembers, {
+        query: query || "",
+        limit: 5,
+      });
+
+      if (!result?.members) return [];
+
+      return result.members.map((m) => ({
+        id: m._id,
+        name: m.name || "Unknown",
+        avatar: m.avatarUrl,
+      }));
     },
     render: () => {
       let component: ReactRenderer | null = null;

@@ -83,7 +83,10 @@ export const MentionList = forwardRef<MentionListRef, MentionListProps>(
                 ? "bg-accent text-accent-foreground"
                 : "hover:bg-accent hover:text-accent-foreground"
             )}
-            onClick={() => selectItem(index)}
+            onMouseDown={(e) => {
+              e.preventDefault(); // Prevent focus loss from editor
+              selectItem(index);
+            }}
             type="button"
           >
             <Avatar className="h-6 w-6">

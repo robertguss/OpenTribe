@@ -120,3 +120,102 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Video embed styles for rendered post content */
+[data-video-embed],
+[data-video-embed="true"] {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  margin: 1rem 0;
+  background: var(--muted);
+}
+
+/* Skeleton loading animation for video embeds */
+[data-video-embed]::before,
+[data-video-embed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--muted) 0%,
+    color-mix(in oklch, var(--muted-foreground) 10%, transparent) 50%,
+    var(--muted) 100%
+  );
+  background-size: 200% 100%;
+  animation: video-skeleton-shimmer 1.5s infinite;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Hide skeleton once iframe is loaded */
+[data-video-embed]:has(iframe.loaded)::before,
+[data-video-embed="true"]:has(iframe.loaded)::before {
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+
+[data-video-embed] iframe,
+[data-video-embed="true"] iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  opacity: 0;
+  transition: opacity 0.3s ease-in;
+  z-index: 2;
+}
+
+/* Show iframe once loaded */
+[data-video-embed] iframe.loaded,
+[data-video-embed="true"] iframe.loaded {
+  opacity: 1;
+}
+
+@keyframes video-skeleton-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Ensure video embeds work inside prose */
+.prose [data-video-embed],
+.prose [data-video-embed="true"] {
+  max-width: none;
+}
+
+/* Image styles for rendered post content */
+.prose img {
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+}
+
+/* Mention styles for rendered post content */
+.prose .mention {
+  background-color: hsl(var(--primary) / 0.1);
+  color: hsl(var(--primary));
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-weight: 500;
+}
+
+/* Hashtag styles for rendered post content */
+.prose [data-hashtag] {
+  background-color: hsl(210 100% 95%);
+  color: hsl(210 100% 40%);
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  font-weight: 500;
+}
+
+.dark .prose [data-hashtag] {
+  background-color: hsl(210 100% 20%);
+  color: hsl(210 100% 70%);
+}

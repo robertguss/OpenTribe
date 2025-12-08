@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useConvex } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 
@@ -29,6 +29,7 @@ export function useImageUpload(
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
+  const convex = useConvex();
   const generateUploadUrl = useMutation(api.media.mutations.generateUploadUrl);
 
   const upload = useCallback(
@@ -77,21 +78,21 @@ export function useImageUpload(
           throw new Error("Failed to upload file");
         }
 
-        setProgress(80);
+        setProgress(60);
         const { storageId } = await result.json();
         const uploadedStorageId = storageId as Id<"_storage">;
 
-        // Get the actual serving URL from Convex
-        // We need to make another request to get the URL
-        // Note: The URL is constructed from the upload response
-        // Format: https://[deployment].convex.cloud/api/storage/[storageId]
-        setProgress(100);
+        // Get the actual serving URL from Convex storage
+        setProgress(80);
+        const url = await convex.query(api.media.queries.getMediaUrl, {
+          storageId: uploadedStorageId,
+        });
 
-        // For now, we return the storageId and a temporary URL
-        // The component should use getMediaUrl query to get the actual URL
-        // or we can construct it from the upload URL
-        const baseUrl = uploadUrl.split("/api/storage/generate")[0];
-        const url = `${baseUrl}/api/storage/${uploadedStorageId}`;
+        if (!url) {
+          throw new Error("Failed to get image URL from storage");
+        }
+
+        setProgress(100);
 
         options.onSuccess?.(uploadedStorageId, url);
         return { storageId: uploadedStorageId, url };
@@ -104,7 +105,7 @@ export function useImageUpload(
         setIsUploading(false);
       }
     },
-    [generateUploadUrl, options]
+    [convex, generateUploadUrl, options]
   );
 
   return {

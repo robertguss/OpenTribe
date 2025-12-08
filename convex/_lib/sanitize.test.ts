@@ -50,11 +50,18 @@ describe("sanitizeContentHtml", () => {
       expect(result).not.toContain("background");
     });
 
-    it("should remove iframe tags", () => {
+    it("should remove iframe tags from non-video sources", () => {
       const input = '<iframe src="https://evil.com"></iframe>';
       const result = sanitizeContentHtml(input);
       expect(result).not.toContain("<iframe");
       expect(result).not.toContain("evil.com");
+    });
+
+    it("should remove iframe tags with malicious video-like URLs", () => {
+      const input =
+        '<iframe src="https://evil.com/youtube.com/embed/abc"></iframe>';
+      const result = sanitizeContentHtml(input);
+      expect(result).not.toContain("<iframe");
     });
 
     it("should remove form tags", () => {
@@ -142,6 +149,31 @@ describe("sanitizeContentHtml", () => {
       expect(result).toContain("data-mention");
       expect(result).toContain("data-id");
     });
+
+    it("should preserve YouTube embed iframes", () => {
+      const input =
+        '<div data-video-embed="true"><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" allowfullscreen="true" title="YouTube video"></iframe></div>';
+      const result = sanitizeContentHtml(input);
+      expect(result).toContain("<iframe");
+      expect(result).toContain("https://www.youtube.com/embed/dQw4w9WgXcQ");
+      expect(result).toContain('allowfullscreen="true"');
+    });
+
+    it("should preserve Vimeo embed iframes", () => {
+      const input =
+        '<div data-video-embed="true"><iframe src="https://player.vimeo.com/video/123456789" allowfullscreen="true" title="Vimeo video"></iframe></div>';
+      const result = sanitizeContentHtml(input);
+      expect(result).toContain("<iframe");
+      expect(result).toContain("https://player.vimeo.com/video/123456789");
+    });
+
+    it("should preserve video embed div data attributes", () => {
+      const input =
+        '<div data-video-embed="true" data-video-type="youtube"><iframe src="https://www.youtube.com/embed/abc123"></iframe></div>';
+      const result = sanitizeContentHtml(input);
+      expect(result).toContain('data-video-embed="true"');
+      expect(result).toContain('data-video-type="youtube"');
+    });
   });
 
   describe("Edge Cases", () => {
@@ -200,5 +232,27 @@ describe("containsSuspiciousContent", () => {
     expect(containsSuspiciousContent('src="data:image/png;base64,..."')).toBe(
       false
     );
+  });
+
+  it("should detect unsafe iframes", () => {
+    expect(
+      containsSuspiciousContent('<iframe src="https://evil.com"></iframe>')
+    ).toBe(true);
+  });
+
+  it("should allow safe YouTube iframes", () => {
+    expect(
+      containsSuspiciousContent(
+        '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>'
+      )
+    ).toBe(false);
+  });
+
+  it("should allow safe Vimeo iframes", () => {
+    expect(
+      containsSuspiciousContent(
+        '<iframe src="https://player.vimeo.com/video/123456789"></iframe>'
+      )
+    ).toBe(false);
   });
 });
