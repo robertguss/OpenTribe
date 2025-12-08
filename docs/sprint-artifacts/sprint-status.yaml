@@ -49,16 +49,16 @@ development_status:
   epic-1-retrospective: optional
 
   # Epic 2: Community Spaces & Content
-  epic-2: backlog
-  2-1-space-management-for-admins: backlog
-  2-2-space-navigation-sidebar: backlog
-  2-3-rich-text-post-composer: backlog
-  2-4-post-display-and-engagement-actions: backlog
-  2-5-comment-system-with-nested-replies: backlog
-  2-6-edit-and-delete-own-posts: backlog
-  2-7-pin-posts-to-space-top: backlog
-  2-8-activity-feed-aggregation: backlog
-  2-9-global-search: backlog
+  epic-2: in-progress
+  2-1-space-management-for-admins: done
+  2-2-space-navigation-sidebar: done
+  2-3-rich-text-post-composer: done
+  2-4-post-display-and-engagement-actions: done
+  2-5-comment-system-with-nested-replies: done
+  2-6-edit-and-delete-own-posts: done
+  2-7-pin-posts-to-space-top: done
+  2-8-activity-feed-aggregation: done
+  2-9-global-search: done
   epic-2-retrospective: optional
 
   # Epic 3: Courses & Learning

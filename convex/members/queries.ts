@@ -6,7 +6,7 @@
 
 import { query } from "../_generated/server";
 import { v } from "convex/values";
-import { requireAuth } from "../_lib/permissions";
+import { requireAuth, hasRole } from "../_lib/permissions";
 
 // Shared user profile validator
 const userProfileValidator = v.object({
@@ -42,6 +42,41 @@ const userProfileValidator = v.object({
   ),
   createdAt: v.number(),
   updatedAt: v.number(),
+});
+
+/**
+ * Require admin authentication server-side.
+ *
+ * Verifies the user is both authenticated and has admin role.
+ * Used for server-side admin route protection.
+ *
+ * @returns The admin user profile
+ * @throws ConvexError if not authenticated or not an admin
+ */
+export const requireAdminAuth = query({
+  args: {},
+  returns: v.union(userProfileValidator, v.null()),
+  handler: async (ctx) => {
+    const authUser = await requireAuth(ctx);
+
+    // Lookup user profile by email
+    const profile = await ctx.db
+      .query("users")
+      .withIndex("by_email", (q) => q.eq("email", authUser.email.toLowerCase()))
+      .unique();
+
+    // No profile found
+    if (!profile) {
+      return null;
+    }
+
+    // Check admin role
+    if (!hasRole(profile.role, "admin")) {
+      return null;
+    }
+
+    return profile;
+  },
 });
 
 /**
@@ -145,5 +180,91 @@ export const getUserProfileByEmail = query({
       .unique();
 
     return user;
+  },
+});
+
+/**
+ * Search members by name for @mentions.
+ *
+ * Uses the search_name search index for efficient full-text search.
+ * Returns members whose name matches the search query.
+ *
+ * @param query - The search query (full-text search on name)
+ * @param limit - Maximum number of results (default 5)
+ * @param visibility - Optional visibility filter ("public" or "private")
+ * @returns Array of matching members with their avatar URLs
+ */
+export const searchMembers = query({
+  args: {
+    query: v.string(),
+    limit: v.optional(v.number()),
+    visibility: v.optional(v.union(v.literal("public"), v.literal("private"))),
+  },
+  returns: v.object({
+    members: v.array(
+      v.object({
+        _id: v.id("users"),
+        name: v.optional(v.string()),
+        avatarUrl: v.optional(v.string()),
+      })
+    ),
+  }),
+  handler: async (ctx, args) => {
+    await requireAuth(ctx);
+
+    const limit = args.limit ?? 5;
+    const searchQuery = args.query.trim();
+
+    let users;
+
+    if (searchQuery) {
+      // Use search index for name matching
+      const searchBuilder = ctx.db
+        .query("users")
+        .withSearchIndex("search_name", (q) => {
+          let search = q.search("name", searchQuery);
+          // Apply visibility filter if provided
+          if (args.visibility) {
+            search = search.eq("visibility", args.visibility);
+          }
+          return search;
+        });
+
+      users = await searchBuilder.take(limit);
+    } else {
+      // No query provided - return recent users
+      // TODO: This uses a linear scan which won't scale well with many users.
+      // Consider adding a dedicated index for "recent users" queries or
+      // requiring a minimum query length for @mentions.
+      let queryBuilder = ctx.db.query("users").order("desc");
+
+      // If visibility filter is provided, use the index
+      if (args.visibility) {
+        queryBuilder = ctx.db
+          .query("users")
+          .withIndex("by_role")
+          .filter((q) => q.eq(q.field("visibility"), args.visibility));
+      }
+
+      users = await queryBuilder.take(limit);
+    }
+
+    // Get avatar URLs
+    const membersWithAvatars = await Promise.all(
+      users.map(async (user) => {
+        let avatarUrl: string | undefined;
+        if (user.avatarStorageId) {
+          avatarUrl =
+            (await ctx.storage.getUrl(user.avatarStorageId)) ?? undefined;
+        }
+        return {
+          _id: user._id,
+          name: user.name,
+          avatarUrl,
+        };
+      })
+    );
+
+    return { members: membersWithAvatars };
   },
 });
