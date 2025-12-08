@@ -11,6 +11,7 @@
 import type * as _lib_permissions from "../_lib/permissions.js";
 import type * as _lib_points from "../_lib/points.js";
 import type * as _lib_rateLimits from "../_lib/rateLimits.js";
+import type * as _lib_sanitize from "../_lib/sanitize.js";
 import type * as _lib_search from "../_lib/search.js";
 import type * as auth from "../auth.js";
 import type * as comments__validators from "../comments/_validators.js";
@@ -50,6 +51,7 @@ declare const fullApi: ApiFromModules<{
   "_lib/permissions": typeof _lib_permissions;
   "_lib/points": typeof _lib_points;
   "_lib/rateLimits": typeof _lib_rateLimits;
+  "_lib/sanitize": typeof _lib_sanitize;
   "_lib/search": typeof _lib_search;
   auth: typeof auth;
   "comments/_validators": typeof comments__validators;

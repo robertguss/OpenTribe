@@ -10,7 +10,7 @@ import { PostCard } from "@/components/posts/PostCard";
 import { NewPostsBanner } from "@/components/posts/NewPostsBanner";
 import { FeedFilterTabs, type FeedFilter } from "./FeedFilterTabs";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Loader2, MessageCircle, AlertCircle } from "lucide-react";
+import { Loader2, MessageCircle } from "lucide-react";
 
 // Helper to compare user IDs
 function isOwnPost(
@@ -132,10 +132,6 @@ export function ActivityFeed() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Derive error state from result
-  const queryError =
-    result === null ? "Failed to load activity feed. Please try again." : null;
-
   // Process results - handles both initial load and pagination
   useEffect(() => {
     if (result?.posts) {
@@ -222,31 +218,6 @@ export function ActivityFeed() {
               </div>
             </div>
           ))}
-        </div>
-      </div>
-    );
-  }
-
-  // Error state
-  if (queryError) {
-    return (
-      <div className="space-y-6">
-        <FeedFilterTabs
-          activeFilter={activeFilter}
-          onFilterChange={handleFilterChange}
-        />
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <AlertCircle className="text-destructive mb-4 h-12 w-12 opacity-70" />
-          <h2 className="mb-2 text-lg font-medium">Something went wrong</h2>
-          <p className="text-muted-foreground mb-4 max-w-md text-sm">
-            {queryError}
-          </p>
-          <button
-            onClick={() => handleFilterChange(activeFilter)}
-            className="text-primary text-sm font-medium hover:underline"
-          >
-            Try again
-          </button>
         </div>
       </div>
     );

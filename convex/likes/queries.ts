@@ -126,8 +126,9 @@ export const getUserLikesForTargets = query({
     // Get all likes by this user for the given target type
     const userLikes = await ctx.db
       .query("likes")
-      .withIndex("by_userId", (q) => q.eq("userId", userProfile._id))
-      .filter((q) => q.eq(q.field("targetType"), args.targetType))
+      .withIndex("by_userId_and_target", (q) =>
+        q.eq("userId", userProfile._id).eq("targetType", args.targetType)
+      )
       .collect();
 
     // Create a set of liked target IDs for O(1) lookup

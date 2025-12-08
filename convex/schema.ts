@@ -73,7 +73,8 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index("by_order", ["order"])
-    .index("by_visibility", ["visibility"]),
+    .index("by_visibility", ["visibility"])
+    .index("by_deletedAt", ["deletedAt"]),
 
   // ============================================
   // Posts
@@ -99,6 +100,8 @@ export default defineSchema({
     .index("by_authorId", ["authorId"])
     .index("by_spaceId_and_createdAt", ["spaceId", "createdAt"])
     .index("by_createdAt", ["createdAt"])
+    .index("by_deletedAt", ["deletedAt"])
+    .index("by_deletedAt_and_createdAt", ["deletedAt", "createdAt"])
     .searchIndex("search_content", {
       searchField: "contentHtml",
       filterFields: ["spaceId", "deletedAt"],
@@ -157,7 +160,9 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index("by_status", ["status"])
-    .index("by_visibility", ["visibility"]),
+    .index("by_visibility", ["visibility"])
+    .index("by_deletedAt", ["deletedAt"])
+    .index("by_status_and_deletedAt", ["status", "deletedAt"]),
 
   // ============================================
   // Course modules
@@ -243,7 +248,9 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index("by_startTime", ["startTime"])
-    .index("by_endTime", ["endTime"]),
+    .index("by_endTime", ["endTime"])
+    .index("by_deletedAt", ["deletedAt"])
+    .index("by_deletedAt_and_startTime", ["deletedAt", "startTime"]),
 
   // ============================================
   // Event RSVPs

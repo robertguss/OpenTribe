@@ -2,6 +2,7 @@
 
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,7 +11,7 @@ import { toast } from "sonner";
 
 interface LikeButtonProps {
   targetType: "post" | "comment";
-  targetId: string;
+  targetId: Id<"posts"> | Id<"comments">;
   initialCount: number;
   initialLiked?: boolean;
   className?: string;

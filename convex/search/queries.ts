@@ -88,7 +88,7 @@ export const globalSearch = query({
     // Get only non-deleted spaces for visibility checking and lookup
     const allSpaces = await ctx.db
       .query("spaces")
-      .filter((q) => q.eq(q.field("deletedAt"), undefined))
+      .withIndex("by_deletedAt", (q) => q.eq("deletedAt", undefined))
       .collect();
 
     // Build space lookup and accessible spaces set
@@ -157,9 +157,10 @@ export const globalSearch = query({
       if (matchingPosts.length < limit) {
         const titleMatches = await ctx.db
           .query("posts")
-          .withIndex("by_createdAt")
+          .withIndex("by_deletedAt_and_createdAt", (q) =>
+            q.eq("deletedAt", undefined)
+          )
           .order("desc")
-          .filter((q) => q.eq(q.field("deletedAt"), undefined))
           .take(200); // Reasonable limit for title scanning
 
         const additionalPosts = titleMatches
@@ -312,8 +313,9 @@ export const globalSearch = query({
     try {
       const courseCandidates = await ctx.db
         .query("courses")
-        .withIndex("by_status", (q) => q.eq("status", "published"))
-        .filter((q) => q.eq(q.field("deletedAt"), undefined))
+        .withIndex("by_status_and_deletedAt", (q) =>
+          q.eq("status", "published").eq("deletedAt", undefined)
+        )
         .take(limit * 5); // Over-fetch to account for filtering
 
       for (const course of courseCandidates) {
@@ -361,9 +363,10 @@ export const globalSearch = query({
     try {
       const eventCandidates = await ctx.db
         .query("events")
-        .withIndex("by_startTime")
+        .withIndex("by_deletedAt_and_startTime", (q) =>
+          q.eq("deletedAt", undefined)
+        )
         .order("desc")
-        .filter((q) => q.eq(q.field("deletedAt"), undefined))
         .take(limit * 5); // Over-fetch to account for filtering
 
       matchingEvents = eventCandidates

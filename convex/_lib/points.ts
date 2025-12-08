@@ -72,6 +72,12 @@ export async function awardPoints(
 ): Promise<Id<"points">> {
   const { userId, action, points, sourceId, sourceType } = args;
 
+  // Verify user exists before creating points record
+  const user = await ctx.db.get(userId);
+  if (!user) {
+    throw new Error(`Cannot award points: user ${userId} does not exist`);
+  }
+
   // Create points history record
   const pointsRecordId = await ctx.db.insert("points", {
     userId,
@@ -83,17 +89,14 @@ export async function awardPoints(
   });
 
   // Update user's total points
-  const user = await ctx.db.get(userId);
-  if (user) {
-    const newTotal = user.points + points;
-    await ctx.db.patch(userId, {
-      points: newTotal,
-      updatedAt: Date.now(),
-    });
+  const newTotal = user.points + points;
+  await ctx.db.patch(userId, {
+    points: newTotal,
+    updatedAt: Date.now(),
+  });
 
-    // TODO: Check level progression based on newTotal
-    // This will be implemented in Epic 6 (Gamification & Engagement)
-  }
+  // TODO: Check level progression based on newTotal
+  // This will be implemented in Epic 6 (Gamification & Engagement)
 
   return pointsRecordId;
 }

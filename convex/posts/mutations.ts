@@ -14,6 +14,7 @@ import {
   MAX_PINNED_POSTS_PER_SPACE,
 } from "../_lib/permissions";
 import { awardPoints } from "../_lib/points";
+import { sanitizeContentHtml } from "../_lib/sanitize";
 import { createPostInput, pinPostInput } from "./_validators";
 
 /**
@@ -63,6 +64,9 @@ export const createPost = mutation({
       throw new ConvexError("Space not found");
     }
 
+    // Sanitize HTML content to prevent XSS attacks
+    const sanitizedHtml = sanitizeContentHtml(args.contentHtml);
+
     // Create the post with denormalized author info
     const now = Date.now();
     const postId = await ctx.db.insert("posts", {
@@ -74,7 +78,7 @@ export const createPost = mutation({
         : undefined,
       title: args.title,
       content: args.content,
-      contentHtml: args.contentHtml,
+      contentHtml: sanitizedHtml,
       mediaIds: args.mediaIds,
       likeCount: 0,
       commentCount: 0,
@@ -153,7 +157,8 @@ export const updatePost = mutation({
       updates.content = args.content;
     }
     if (args.contentHtml !== undefined) {
-      updates.contentHtml = args.contentHtml;
+      // Sanitize HTML content to prevent XSS attacks
+      updates.contentHtml = sanitizeContentHtml(args.contentHtml);
     }
     if (args.title !== undefined) {
       updates.title = args.title;

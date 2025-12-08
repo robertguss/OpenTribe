@@ -35,6 +35,30 @@ interface EditPostDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+/**
+ * Safely parse JSON content, returning undefined on error.
+ * Logs parsing errors in development for debugging.
+ */
+function safeParseContent(
+  content: string | undefined | null
+): Record<string, unknown> | undefined {
+  if (!content) return undefined;
+
+  try {
+    const parsed = JSON.parse(content);
+    // Ensure we got an object (Tiptap content is always an object)
+    if (typeof parsed === "object" && parsed !== null) {
+      return parsed as Record<string, unknown>;
+    }
+    return undefined;
+  } catch (error) {
+    if (process.env.NODE_ENV === "development") {
+      console.warn("EditPostDialog: Failed to parse initial content", error);
+    }
+    return undefined;
+  }
+}
+
 export function EditPostDialog({
   postId,
   initialContent,
@@ -146,7 +170,7 @@ export function EditPostDialog({
           "prose prose-sm sm:prose-base max-w-none min-h-[200px] p-4 focus:outline-none",
       },
     },
-    content: initialContent ? JSON.parse(initialContent) : undefined,
+    content: safeParseContent(initialContent),
   });
 
   // Reset editor content when dialog opens
@@ -155,17 +179,8 @@ export function EditPostDialog({
     if (!isOpen || !editor) return;
 
     // Reset to initial content when dialog opens
-    try {
-      const parsedContent = JSON.parse(initialContent);
-      editor.commands.setContent(parsedContent);
-    } catch (error) {
-      // Log in development to help debug content issues
-      if (process.env.NODE_ENV === "development") {
-        console.warn("EditPostDialog: Failed to parse initial content", error);
-      }
-      // Try setting as-is if parsing fails (content might be a valid Tiptap object)
-      editor.commands.setContent(initialContent);
-    }
+    const parsedContent = safeParseContent(initialContent);
+    editor.commands.setContent(parsedContent ?? "");
   }, [isOpen, editor, initialContent]);
 
   // Handle form submission

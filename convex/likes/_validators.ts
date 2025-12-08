@@ -19,11 +19,16 @@ export const targetTypeValidator = v.union(
 );
 
 /**
+ * Typed ID validator for like targets (posts or comments).
+ */
+export const targetIdValidator = v.union(v.id("posts"), v.id("comments"));
+
+/**
  * Input for toggling a like.
  */
 export const toggleLikeInput = {
   targetType: targetTypeValidator,
-  targetId: v.string(),
+  targetId: targetIdValidator,
 };
 
 /**
@@ -31,7 +36,7 @@ export const toggleLikeInput = {
  */
 export const hasUserLikedInput = {
   targetType: targetTypeValidator,
-  targetId: v.string(),
+  targetId: targetIdValidator,
 };
 
 /**
@@ -39,7 +44,7 @@ export const hasUserLikedInput = {
  */
 export const getLikeCountInput = {
   targetType: targetTypeValidator,
-  targetId: v.string(),
+  targetId: targetIdValidator,
 };
 
 // =============================================================================
