@@ -269,19 +269,21 @@ export const listSpacesForMember = query({
         // Public and members-only are accessible to all authenticated users
         canAccess = true;
       } else if (space.visibility === "paid") {
-        // Paid spaces require matching tier
+        // Paid spaces require an active membership
+        const hasActiveMembership =
+          membership &&
+          (membership.status === "active" || membership.status === "trialing");
+
         if (space.requiredTier) {
-          if (
-            membership &&
-            (membership.status === "active" ||
-              membership.status === "trialing") &&
-            membership.tier === space.requiredTier
-          ) {
+          // Specific tier required - check tier matches
+          if (hasActiveMembership && membership.tier === space.requiredTier) {
             canAccess = true;
           }
         } else {
-          // If no requiredTier specified, any member can access
-          canAccess = true;
+          // No specific tier required - any active membership grants access
+          if (hasActiveMembership) {
+            canAccess = true;
+          }
         }
       }
 

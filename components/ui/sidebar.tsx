@@ -606,17 +606,6 @@ function SidebarMenuSkeleton({
 }: React.ComponentProps<"div"> & {
   showIcon?: boolean;
 }) {
-  // Use a deterministic width based on useId for consistent skeleton appearance
-  // This avoids the impure Math.random() call during render
-  const id = React.useId();
-  const width = React.useMemo(() => {
-    // Generate a deterministic value from the id string
-    const hash = id
-      .split("")
-      .reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return `${(hash % 40) + 50}%`;
-  }, [id]);
-
   return (
     <div
       data-slot="sidebar-menu-skeleton"
@@ -631,13 +620,8 @@ function SidebarMenuSkeleton({
         />
       )}
       <Skeleton
-        className="h-4 max-w-(--skeleton-width) flex-1"
+        className="h-4 max-w-[70%] flex-1"
         data-sidebar="menu-skeleton-text"
-        style={
-          {
-            "--skeleton-width": width,
-          } as React.CSSProperties
-        }
       />
     </div>
   );

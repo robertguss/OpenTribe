@@ -204,6 +204,7 @@ export function PostComposer({ spaceId, onPostCreated }: PostComposerProps) {
   // Initialize Tiptap editor with extensions
   const editor = useEditor({
     extensions: getExtensionsWithMentions(mentionSuggestion, hashtagSuggestion),
+    immediatelyRender: false, // Required for SSR to avoid hydration mismatches
     editorProps: {
       attributes: {
         class:

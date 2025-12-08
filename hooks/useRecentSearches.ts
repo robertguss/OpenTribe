@@ -18,6 +18,9 @@ const MAX_RECENT = 5;
 let listeners: Array<() => void> = [];
 let currentSearches: RecentSearch[] = [];
 
+// Cached empty array for SSR to avoid infinite loop
+const EMPTY_SEARCHES: RecentSearch[] = [];
+
 function subscribe(listener: () => void) {
   listeners = [...listeners, listener];
   return () => {
@@ -30,7 +33,7 @@ function getSnapshot() {
 }
 
 function getServerSnapshot() {
-  return [];
+  return EMPTY_SEARCHES;
 }
 
 function loadFromStorage(): RecentSearch[] {

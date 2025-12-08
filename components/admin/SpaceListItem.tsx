@@ -2,7 +2,23 @@
 
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import {
+  GripVertical,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+  Home,
+  MessageCircle,
+  BookOpen,
+  Calendar,
+  Users,
+  Star,
+  Heart,
+  Lightbulb,
+  Code,
+  Trophy,
+  type LucideIcon,
+} from "lucide-react";
 import { Id } from "@/convex/_generated/dataModel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +29,34 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+
+// Map of icon names to Lucide components
+const iconMap: Record<string, LucideIcon> = {
+  Home,
+  MessageCircle,
+  BookOpen,
+  Calendar,
+  Users,
+  Star,
+  Heart,
+  Lightbulb,
+  Code,
+  Trophy,
+};
+
+// Check if a string is likely an emoji
+function isLikelyEmoji(str: string): boolean {
+  if (!str || str.length === 0) return false;
+  const codePoint = str.codePointAt(0);
+  if (!codePoint) return false;
+  return (
+    (codePoint >= 0x1f300 && codePoint <= 0x1f9ff) ||
+    (codePoint >= 0x2600 && codePoint <= 0x26ff) ||
+    (codePoint >= 0x2700 && codePoint <= 0x27bf) ||
+    (codePoint >= 0x1f600 && codePoint <= 0x1f64f) ||
+    (codePoint >= 0x1f680 && codePoint <= 0x1f6ff)
+  );
+}
 
 type Space = {
   _id: Id<"spaces">;
@@ -90,7 +134,14 @@ export function SpaceListItem({
 
       {/* Icon */}
       <div className="bg-muted flex h-10 w-10 items-center justify-center rounded-full text-lg">
-        {space.icon || space.name.charAt(0).toUpperCase()}
+        {space.icon && iconMap[space.icon]
+          ? (() => {
+              const Icon = iconMap[space.icon];
+              return <Icon className="h-5 w-5" />;
+            })()
+          : space.icon && isLikelyEmoji(space.icon)
+            ? space.icon
+            : space.name.charAt(0).toUpperCase()}
       </div>
 
       {/* Info */}

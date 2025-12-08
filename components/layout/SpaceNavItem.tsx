@@ -2,12 +2,51 @@
 
 import * as React from "react";
 import Link from "next/link";
-import * as LucideIcons from "lucide-react";
-import { MessageCircle } from "lucide-react";
+import {
+  MessageCircle,
+  Home,
+  BookOpen,
+  Calendar,
+  Users,
+  Star,
+  Heart,
+  Lightbulb,
+  Code,
+  Trophy,
+  type LucideIcon,
+} from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { Id } from "@/convex/_generated/dataModel";
+
+// Explicit icon map for reliable bundling
+const iconMap: Record<string, LucideIcon> = {
+  Home,
+  MessageCircle,
+  BookOpen,
+  Calendar,
+  Users,
+  Star,
+  Heart,
+  Lightbulb,
+  Code,
+  Trophy,
+};
+
+// Check if a string is likely an emoji
+function isLikelyEmoji(str: string): boolean {
+  if (!str || str.length === 0) return false;
+  const codePoint = str.codePointAt(0);
+  if (!codePoint) return false;
+  return (
+    (codePoint >= 0x1f300 && codePoint <= 0x1f9ff) ||
+    (codePoint >= 0x2600 && codePoint <= 0x26ff) ||
+    (codePoint >= 0x2700 && codePoint <= 0x27bf) ||
+    (codePoint >= 0x1f600 && codePoint <= 0x1f64f) ||
+    (codePoint >= 0x1f680 && codePoint <= 0x1f6ff)
+  );
+}
 
 interface SpaceNavItemProps {
   spaceId: Id<"spaces">;
@@ -15,9 +54,6 @@ interface SpaceNavItemProps {
   icon?: string;
   hasUnread: boolean;
   isActive: boolean;
-  isFocused?: boolean;
-  tabIndex?: number;
-  onKeyDown?: (e: React.KeyboardEvent) => void;
 }
 
 /**
@@ -29,17 +65,19 @@ function SpaceIcon({ icon }: { icon?: string }) {
     return <MessageCircle className="h-4 w-4" />;
   }
 
-  // Check if it's a Lucide icon name (PascalCase)
-  const LucideIcon = LucideIcons[icon as keyof typeof LucideIcons];
-  if (LucideIcon && typeof LucideIcon === "function") {
-    const IconComponent = LucideIcon as React.ComponentType<{
-      className?: string;
-    }>;
+  // Check if it's a known Lucide icon name
+  const IconComponent = iconMap[icon];
+  if (IconComponent) {
     return <IconComponent className="h-4 w-4" />;
   }
 
-  // Otherwise treat as emoji
-  return <span className="text-sm">{icon}</span>;
+  // Check if it's an emoji
+  if (isLikelyEmoji(icon)) {
+    return <span className="text-sm">{icon}</span>;
+  }
+
+  // Fallback to default icon
+  return <MessageCircle className="h-4 w-4" />;
 }
 
 /**
@@ -54,9 +92,6 @@ export function SpaceNavItem({
   icon,
   hasUnread,
   isActive,
-  isFocused = false,
-  tabIndex = 0,
-  onKeyDown,
 }: SpaceNavItemProps) {
   return (
     <SidebarMenuItem>
@@ -68,16 +103,12 @@ export function SpaceNavItem({
           // Active state: green background per UX spec (#E8F0EA)
           isActive && "bg-[#E8F0EA] text-[#4A7C59] hover:bg-[#E8F0EA]",
           // Hover state: subtle green tint per UX spec (#F4F8F5)
-          !isActive && "hover:bg-[#F4F8F5]",
-          // Focus state for keyboard navigation
-          isFocused && "ring-2 ring-[#4A7C59] ring-offset-1"
+          !isActive && "hover:bg-[#F4F8F5]"
         )}
         tooltip={name}
       >
         <Link
           href={`/spaces/${spaceId}`}
-          tabIndex={tabIndex}
-          onKeyDown={onKeyDown}
           className="flex w-full items-center gap-2"
         >
           <SpaceIcon icon={icon} />

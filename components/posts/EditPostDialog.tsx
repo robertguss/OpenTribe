@@ -69,8 +69,8 @@ export function EditPostDialog({
   const updatePost = useMutation(api.posts.mutations.updatePost);
 
   // Track the current mention query for reactive search
-  const [mentionQuery, setMentionQuery] = useState("");
-  
+  const [mentionQuery] = useState("");
+
   const searchMembers = useQuery(api.members.queries.searchMembers, {
     query: mentionQuery,
     limit: 5,
@@ -166,6 +166,7 @@ export function EditPostDialog({
   // Initialize Tiptap editor with extensions
   const editor = useEditor({
     extensions: getExtensionsWithMentions(mentionSuggestion),
+    immediatelyRender: false, // Required for SSR to avoid hydration mismatches
     editorProps: {
       attributes: {
         class:

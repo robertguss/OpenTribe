@@ -13,24 +13,16 @@ import {
   SidebarMenuSkeleton,
 } from "@/components/ui/sidebar";
 import { SpaceNavItem } from "./SpaceNavItem";
-import { useSpaceNavigation } from "@/hooks/useSpaceNavigation";
 
 /**
  * Space navigation sidebar component.
  *
  * Displays a list of spaces the user can access, with unread indicators.
- * Uses Convex reactive queries for real-time updates (AC: 5).
- * Supports keyboard navigation via G+S, J/K, Enter (AC: 4).
+ * Uses Convex reactive queries for real-time updates.
  */
 export function SpaceNav() {
   const pathname = usePathname();
   const spaces = useQuery(api.spaces.queries.listSpacesForMember);
-
-  // Keyboard navigation
-  const { focusedIndex, handleKeyDown, isListening } = useSpaceNavigation({
-    spaces,
-    enabled: true,
-  });
 
   // Extract current space ID from pathname
   const activeSpaceId = React.useMemo(() => {
@@ -71,15 +63,10 @@ export function SpaceNav() {
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel className="flex items-center justify-between">
-        <span>Spaces</span>
-        {isListening && (
-          <span className="text-muted-foreground text-xs">J/K to navigate</span>
-        )}
-      </SidebarGroupLabel>
+      <SidebarGroupLabel>Spaces</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
-          {spaces.map((space, index) => (
+          {spaces.map((space) => (
             <SpaceNavItem
               key={space._id}
               spaceId={space._id}
@@ -87,9 +74,6 @@ export function SpaceNav() {
               icon={space.icon}
               hasUnread={space.hasUnread}
               isActive={activeSpaceId === space._id}
-              isFocused={focusedIndex === index}
-              tabIndex={focusedIndex === index ? 0 : -1}
-              onKeyDown={(e) => handleKeyDown(e, index)}
             />
           ))}
         </SidebarMenu>

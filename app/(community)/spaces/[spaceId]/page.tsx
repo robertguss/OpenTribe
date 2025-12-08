@@ -7,10 +7,68 @@ import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { MessageCircle } from "lucide-react";
+import {
+  MessageCircle,
+  Home,
+  BookOpen,
+  Calendar,
+  Users,
+  Star,
+  Heart,
+  Lightbulb,
+  Code,
+  Trophy,
+  type LucideIcon,
+} from "lucide-react";
 import { PostComposer } from "@/components/posts/PostComposer";
 import { PostList } from "@/components/posts/PostList";
 import { TooltipProvider } from "@/components/ui/tooltip";
+
+// Icon map for Lucide icons
+const iconMap: Record<string, LucideIcon> = {
+  Home,
+  MessageCircle,
+  BookOpen,
+  Calendar,
+  Users,
+  Star,
+  Heart,
+  Lightbulb,
+  Code,
+  Trophy,
+};
+
+// Check if a string is likely an emoji
+function isLikelyEmoji(str: string): boolean {
+  if (!str || str.length === 0) return false;
+  const codePoint = str.codePointAt(0);
+  if (!codePoint) return false;
+  return (
+    (codePoint >= 0x1f300 && codePoint <= 0x1f9ff) ||
+    (codePoint >= 0x2600 && codePoint <= 0x26ff) ||
+    (codePoint >= 0x2700 && codePoint <= 0x27bf) ||
+    (codePoint >= 0x1f600 && codePoint <= 0x1f64f) ||
+    (codePoint >= 0x1f680 && codePoint <= 0x1f6ff)
+  );
+}
+
+// Render space icon - Lucide icon or emoji
+function SpaceIcon({ icon }: { icon?: string }) {
+  if (!icon) {
+    return <MessageCircle className="h-6 w-6" />;
+  }
+
+  const IconComponent = iconMap[icon];
+  if (IconComponent) {
+    return <IconComponent className="h-6 w-6" />;
+  }
+
+  if (isLikelyEmoji(icon)) {
+    return <span className="text-2xl">{icon}</span>;
+  }
+
+  return <MessageCircle className="h-6 w-6" />;
+}
 
 /**
  * Space Detail Page
@@ -90,8 +148,8 @@ export default function SpaceDetailPage() {
         {/* Space Header */}
         <div className="border-b p-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#E8F0EA] text-2xl">
-              {space.icon || "💬"}
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#E8F0EA]">
+              <SpaceIcon icon={space.icon} />
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2">

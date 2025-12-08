@@ -12,6 +12,9 @@ import { useCommandPalette } from "./CommandPalette";
  */
 export function SearchButton() {
   const { openCommandPalette } = useCommandPalette();
+  // Detect Mac platform - safe to check on client, SSR defaults to Ctrl
+  const isMac =
+    typeof window !== "undefined" && navigator.userAgent.includes("Mac");
 
   return (
     <Button
@@ -23,11 +26,8 @@ export function SearchButton() {
       <SearchIcon className="h-4 w-4 xl:mr-2" />
       <span className="hidden xl:inline-flex">Search...</span>
       <kbd className="bg-muted pointer-events-none absolute top-[50%] right-1.5 hidden h-5 translate-y-[-50%] items-center gap-1 rounded border px-1.5 font-mono text-[10px] font-medium opacity-100 select-none xl:flex">
-        <span className="text-xs">
-          {typeof navigator !== "undefined" &&
-          navigator.userAgent.includes("Mac")
-            ? "\u2318"
-            : "Ctrl"}
+        <span className="text-xs" suppressHydrationWarning>
+          {isMac ? "\u2318" : "Ctrl"}
         </span>
         K
       </kbd>

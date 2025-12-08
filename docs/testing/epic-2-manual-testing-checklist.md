@@ -20,53 +20,53 @@ Before testing, ensure:
 
 ### AC1: Space List View
 
-- [ ] Navigate to `/admin/spaces`
-- [ ] Verify list of existing spaces is displayed
-- [ ] Each space shows: name, icon, description preview
-- [ ] Each space shows: visibility badge (public/members/paid)
-- [ ] Each space shows: member count (placeholder: 0 for now)
-- [ ] Each space has drag handles for reordering
+- [x] Navigate to `/admin/spaces`
+- [x] Verify list of existing spaces is displayed
+- [x] Each space shows: name, icon, description preview
+- [x] Each space shows: visibility badge (public/members/paid)
+- [x] Each space shows: member count (placeholder: 0 for now)
+- [x] Each space has drag handles for reordering
 
 ### AC2: Create Space Form
 
-- [ ] Click "Create Space" button
-- [ ] Verify form displays with all required fields:
-  - [ ] Name field (required, 50 char max)
-  - [ ] Description field (optional, 200 char max)
-  - [ ] Icon picker (emoji or Lucide icon)
-  - [ ] Visibility selector (public, members-only, paid-tier-only)
-  - [ ] Post permission selector (all members, moderators+, admin only)
+- [x] Click "Create Space" button
+- [x] Verify form displays with all required fields:
+  - [x] Name field (required, 50 char max)
+  - [x] Description field (optional, 200 char max)
+  - [x] Icon picker (emoji or Lucide icon)
+  - [x] Visibility selector (public, members-only, paid-tier-only)
+  - [x] Post permission selector (all members, moderators+, admin only)
 
 ### AC3: Create Space Success
 
-- [ ] Fill in valid space data
-- [ ] Submit the form
-- [ ] Verify space is created
-- [ ] Verify space appears in the sidebar
-- [ ] Verify success toast notification appears
+- [x] Fill in valid space data
+- [x] Submit the form
+- [x] Verify space is created
+- [x] Verify space appears in the sidebar
+- [x] Verify success toast notification appears
 
 ### AC4: Drag-and-Drop Reorder
 
-- [ ] Drag a space to reorder it
-- [ ] Drop the space in a new position
-- [ ] Verify order updates immediately
-- [ ] Open another browser/incognito tab logged in as same user
-- [ ] Verify order change is reflected in real-time
-- [ ] Refresh page and verify order persists
+- [x] Drag a space to reorder it
+- [x] Drop the space in a new position
+- [x] Verify order updates immediately
+- [x] Open another browser/incognito tab logged in as same user
+- [x] Verify order change is reflected in real-time
+- [x] Refresh page and verify order persists
 
 ### AC5: Edit Space
 
-- [ ] Click edit on an existing space
-- [ ] Modify some settings (name, description, etc.)
-- [ ] Submit changes
-- [ ] Verify changes save and update immediately
+- [x] Click edit on an existing space
+- [x] Modify some settings (name, description, etc.)
+- [x] Submit changes
+- [x] Verify changes save and update immediately
 
 ### AC6: Delete Space
 
-- [ ] Click delete on a space
-- [ ] Verify confirmation dialog appears with message "Delete [name]? All posts will be archived."
-- [ ] Confirm deletion
-- [ ] Verify space is soft-deleted and disappears from navigation
+- [x] Click delete on a space
+- [x] Verify confirmation dialog appears with message "Delete [name]? All posts will be archived."
+- [x] Confirm deletion
+- [x] Verify space is soft-deleted and disappears from navigation
 
 ---
 
@@ -76,38 +76,34 @@ Before testing, ensure:
 
 ### AC1: Space List Display
 
-- [ ] Log in and view the sidebar
-- [ ] Verify spaces are grouped by visibility you can access
-- [ ] Public spaces are always visible
-- [ ] Members-only spaces visible if you're a member
-- [ ] Paid-only spaces visible if you have the required tier
+- [x] Log in and view the sidebar
+- [x] Verify spaces are grouped by visibility you can access
+- [x] Public spaces are always visible
+- [x] Members-only spaces visible if you're a member
+- [x] Paid-only spaces visible if you have the required tier
 
 ### AC2: Space Item Display
 
-- [ ] Verify each space shows: space icon
-- [ ] Verify each space shows: space name
-- [ ] Create a new post in a space from another account
-- [ ] Verify unread indicator (dot) appears on the space
+- [x] Verify each space shows: space icon
+- [x] Verify each space shows: space name
+- [x] Create a new post in a space from another account
+- [x] Verify unread indicator (dot) appears on the space
 
 ### AC3: Space Navigation
 
-- [ ] Click a space in the sidebar
-- [ ] Verify navigation to that space's feed
-- [ ] Verify space is highlighted as active (green background #E8F0EA)
-- [ ] Verify URL updates to `/spaces/[spaceId]`
+- [x] Click a space in the sidebar
+- [x] Verify navigation to that space's feed
+- [x] Verify space is highlighted as active (green background #E8F0EA)
+- [x] Verify URL updates to `/spaces/[spaceId]`
 
 ### AC4: Keyboard Shortcuts
 
-- [ ] Press `G` then `S` - verify spaces list opens/focuses
-- [ ] Press `J` - verify selection moves down
-- [ ] Press `K` - verify selection moves up
-- [ ] Press `Enter` - verify selected space opens
-- [ ] Press `Escape` - verify exits keyboard navigation mode
+~~Removed - keyboard shortcuts for space navigation were removed as they added complexity without clear user benefit. Users can navigate spaces by clicking.~~
 
 ### AC5: Real-time Updates
 
-- [ ] Have admin add/modify/reorder spaces in another tab
-- [ ] Verify sidebar updates in real-time without page refresh
+- [x] Have admin add/modify/reorder spaces in another tab
+- [x] Verify sidebar updates in real-time without page refresh
 
 ### AC6: Mobile Bottom Nav
 

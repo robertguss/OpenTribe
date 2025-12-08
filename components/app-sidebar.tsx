@@ -2,7 +2,15 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Users, Settings, HelpCircle, Search } from "lucide-react";
+import {
+  Users,
+  Settings,
+  HelpCircle,
+  Search,
+  Shield,
+  LayoutDashboard,
+  Flag,
+} from "lucide-react";
 
 import { NavSecondary } from "@/components/nav-secondary";
 import { NavUser } from "@/components/nav-user";
@@ -15,6 +23,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarGroupContent,
 } from "@/components/ui/sidebar";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -37,8 +48,27 @@ const navSecondaryItems = [
   },
 ];
 
+const adminNavItems = [
+  {
+    title: "Dashboard",
+    url: "/admin",
+    icon: LayoutDashboard,
+  },
+  {
+    title: "Spaces",
+    url: "/admin/spaces",
+    icon: Shield,
+  },
+  {
+    title: "Moderation",
+    url: "/admin/moderation",
+    icon: Flag,
+  },
+];
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const currentUser = useQuery(api.auth.getCurrentUser);
+  const userProfile = useQuery(api.members.queries.getMyProfile);
 
   const user = currentUser
     ? {
@@ -47,6 +77,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         avatar: currentUser.image || "",
       }
     : undefined;
+
+  const isAdmin = userProfile?.role === "admin";
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -67,6 +99,25 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
       <SidebarContent>
         <SpaceNav />
+        {isAdmin && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {adminNavItems.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild tooltip={item.title}>
+                      <Link href={item.url}>
+                        <item.icon className="h-4 w-4" />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
         <NavSecondary items={navSecondaryItems} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
